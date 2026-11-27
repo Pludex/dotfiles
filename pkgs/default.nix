@@ -17,13 +17,13 @@
     warp.path = ./warp;
     wps.path = ./wps;
     omniroute-clients.path = ./omniroute-clients;
+    soundcloud-desktop.path = ./soundcloud-desktop;
 
     icons.path = ./icons.nix;
     openleetcode.path = ./openleetcode.nix;
     screenshot.path = ./screenshot.nix;
     sklauncher.path = ./sklauncher.nix;
     wallpapers.path = ./wallpapers.nix;
-    soundcloud-desktop.path = ./soundcloud-desktop.nix;
     screenrecord.path = ./sreenrecord.nix;
     waycal.path = ./waycal.nix;
   };

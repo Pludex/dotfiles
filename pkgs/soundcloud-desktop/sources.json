@@ -1,0 +1,11 @@
+{
+  "version": "9.1.0",
+  "x86_64-linux": {
+    "url": "https://github.com/zxcloli666/SoundCloud-Desktop/releases/download/9.1.0/soundcloud-desktop_9.1.0_amd64.AppImage",
+    "hash": "sha256-ChycF881s+/UCQa4PXPEnuYkLs3V3ABwZG4lrGUDfKg="
+  },
+  "aarch64-linux": {
+    "url": "https://github.com/zxcloli666/SoundCloud-Desktop/releases/download/9.1.0/soundcloud-desktop_9.1.0_aarch64.AppImage",
+    "hash": "sha256-JbW76tFLeLqyPpy8saIEguGbEqg9okADSW8AdqmeDOM="
+  }
+}

@@ -53,7 +53,7 @@
     ];
 
     players = {
-      music = "SoundCloud";
+      music = "soundcloud_desktop";
       musicIcon = " ";
       soundcloud = "SoundColud";
     };
