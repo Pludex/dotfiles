@@ -1,23 +1,23 @@
 { lib
-, python3Packages
+, buildPythonPackage
+, setuptools
+, requests
 , base
 }:
 
 let
   omnirouteUrl = (base.app "omniroute").internalUrl;
 in
-python3Packages.buildPythonPackage {
+buildPythonPackage {
   pname = "omniroute-clients";
   version = "0.1.0";
   pyproject = true;
 
   src = lib.cleanSource ./.;
 
-  build-system = [ python3Packages.setuptools ];
+  build-system = [ setuptools ];
 
-  dependencies = [
-    python3Packages.requests
-  ];
+  dependencies = [ requests ];
 
   # Bake the OmniRoute URL into all clients
   postPatch = ''
