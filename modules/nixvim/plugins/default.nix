@@ -15,6 +15,8 @@ in
       ./treesitter
       ./treesitter-context
       ./web-devicons
+      ./yazi
+      ./which-key
     ];
 
     plugins = {
