@@ -35,32 +35,13 @@ in
       };
 
       window = {
-        position = "float";
-
-        popup = {
-          title.__raw = ''
-            function(state)
-              return " 󰙅 Explorer "
-            end
-          '';
-          title_pos = "center";
-
-          position = {
-            row = "50%";
-            col = "50%";
-          };
-
-          size = {
-            width = "70%";
-            height = "80%";
-          };
-        };
+        position = "left";
+        width = 35;
 
         mappings = {
           "l" = "open";
           "h" = "close_node";
           "q" = "close_window";
-          "<esc>" = "close_window";
           "<space>" = "none";
 
           "<C-h>" = "open_leftabove_vs";
@@ -191,24 +172,13 @@ in
           }
         ];
       };
-
-      event_handlers = [
-        {
-          event = "file_opened";
-          handler.__raw = ''
-            function()
-              require("neo-tree.command").execute({ action = "close" })
-            end
-          '';
-        }
-      ];
     };
   };
 
   keymaps = [
     {
       mode = "n";
-      key = "<leader>e";
+      key = "<leader>fe";
       action = "<CMD>Neotree toggle<CR>";
       options = {
         silent = true;
@@ -219,11 +189,10 @@ in
 
   highlight = {
     NeoTreeNormal.bg = "NONE";
+    NeoTreeEndOfBuffer.bg = "NONE";
+    NeoTreeWinSeparator.bg = "NONE";
+    NeoTreeVertSplit.bg = "NONE";
     NeoTreeNormalNC.bg = "NONE";
-    NeoTreeFloatNormal.bg = "NONE";
-    NeoTreeFloatBorder.bg = "NONE";
-    NeoTreeFloatTitle.bg = "NONE";
-    NeoTreeTitleBar.bg = "NONE";
   };
 
   plugins.lualine.settings.extensions = [ "neo-tree" ];
