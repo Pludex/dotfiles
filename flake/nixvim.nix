@@ -45,6 +45,11 @@ let
               default = [ ];
               description = "Extra arguments passed to nvim (and neovide) on startup.";
             };
+            options.guiFonts = mkOption {
+              type = types.listOf types.package;
+              default = [ ];
+              description = "Font packages bundled into the neovide launcher via a private fontconfig.";
+            };
           }
         ];
     };
@@ -58,6 +63,7 @@ let
       pkgs,
       nixvimPkg,
       startupArgs ? [ ],
+      guiFonts ? [ ],
     }:
     let
       guiName = "${profile}-g";
@@ -66,6 +72,8 @@ let
       # neovide forwards everything after `--` to nvim
       guiArgs = lib.optionalString (startupArgs != [ ]) (lib.escapeShellArgs ([ "--" ] ++ startupArgs));
 
+      fontsConf = pkgs.makeFontsConf { fontDirectories = guiFonts; };
+
       nvim = pkgs.writeShellScript profile ''
         export NVIM_APPNAME=${appName}
         exec ${nixvimPkg}/bin/nvim ${nvimArgs} "$@"
@@ -73,6 +81,7 @@ let
       gui = pkgs.writeShellScript guiName ''
         export NVIM_APPNAME=${appName}
         export PATH=${nixvimPkg}/bin:$PATH
+        ${lib.optionalString (guiFonts != [ ]) "export FONTCONFIG_FILE=${fontsConf}"}
         exec ${pkgs.neovide}/bin/neovide "$@" ${guiArgs}
       '';
     in
@@ -105,6 +114,7 @@ let
             pkgs = final;
             nixvimPkg = nvimCfg.config.build.package;
             startupArgs = nvimCfg.config.startupArgs;
+            guiFonts = nvimCfg.config.guiFonts;
           }
         ) nixvimConfigs;
     };
