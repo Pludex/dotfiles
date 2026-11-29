@@ -219,7 +219,7 @@ in
         size = 22;
       };
 
-      base16Scheme = theme "carbonfox";
+      base16Scheme = theme "neofusion";
       polarity = base16Scheme.variant;
 
       theme = name: themes.${name};
@@ -293,6 +293,78 @@ in
             base0D = "78a8e8";
             base0E = "b07ee8";
             base0F = "e878d8";
+          };
+        };
+
+        kanagawa-dragon = {
+          name = "kanagawa-dragon";
+          author = "rebelot, ported by Lenny Lizowzskiy";
+          variant = "dark";
+          palette = {
+            base00 = "181616";
+            base01 = "0d0c0c";
+            base02 = "2d4f67";
+            base03 = "a6a69c";
+            base04 = "7fb4ca";
+            base05 = "c5c9c5";
+            base06 = "938aa9";
+            base07 = "c5c9c5";
+            base08 = "c4746e";
+            base09 = "e46876";
+            base0A = "c4b28a";
+            base0B = "8a9a7b";
+            base0C = "8ea4a2";
+            base0D = "8ba4b0";
+            base0E = "a292a3";
+            base0F = "7aa89f";
+          };
+        };
+
+        kanagawa-wave = {
+          name = "kanagawa-wave";
+          author = "rebelot, ported by montdor";
+          variant = "dark";
+          palette = {
+            base00 = "1f1f28";
+            base01 = "2a2a37";
+            base02 = "223249";
+            base03 = "727169";
+            base04 = "c8c093";
+            base05 = "dcd7ba";
+            base06 = "938aa9";
+            base07 = "363646";
+            base08 = "c34043";
+            base09 = "ffa066";
+            base0A = "dca561";
+            base0B = "98bb6c";
+            base0C = "7fb4ca";
+            base0D = "7e9cd8";
+            base0E = "957fb8";
+            base0F = "d27e99";
+          };
+        };
+
+        neofusion = {
+          name = "neofusion";
+          author = "diegoulloao";
+          variant = "dark";
+          palette = {
+            base00 = "06101e";
+            base01 = "031b26";
+            base02 = "06364b";
+            base03 = "22536f";
+            base04 = "008da3";
+            base05 = "66def9";
+            base06 = "e2d9c5";
+            base07 = "e2d9c5";
+            base08 = "fd5e3a";
+            base09 = "fa7a61";
+            base0A = "e8e5b5";
+            base0B = "35b5ff";
+            base0C = "66def9";
+            base0D = "008da3";
+            base0E = "ec30ac";
+            base0F = "fc9487";
           };
         };
       };

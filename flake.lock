@@ -1359,6 +1359,22 @@
         "type": "github"
       }
     },
+    "neofusion": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1772418641,
+        "narHash": "sha256-exCn0tMcO/owBjAAG2MDDPixgBBKVqL+5P9MzzkvuRA=",
+        "owner": "diegoulloao",
+        "repo": "neofusion.nvim",
+        "rev": "c8ef24be527be37254bf8981fa3e6216dee4f8d8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "diegoulloao",
+        "repo": "neofusion.nvim",
+        "type": "github"
+      }
+    },
     "niri": {
       "inputs": {
         "niri-stable": "niri-stable",
@@ -1924,6 +1940,7 @@
         "llm-agent": "llm-agent",
         "lobehub": "lobehub",
         "msbuild-project-tools-server": "msbuild-project-tools-server",
+        "neofusion": "neofusion",
         "niri": "niri",
         "nix-firefox-addons": "nix-firefox-addons",
         "nix-flatpak": "nix-flatpak",

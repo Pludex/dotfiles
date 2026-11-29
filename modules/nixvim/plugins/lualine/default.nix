@@ -492,7 +492,7 @@ in
           })
         ];
 
-        lualine_b = [
+        lualine_c = [
           {
             __unkeyed-1.__raw = ''
               function()
@@ -622,8 +622,7 @@ in
   };
 
   extraConfigLua = ''
-    for _, group in ipairs({ "StatusLine", "StatusLineNC", "WinBar", "WinBarNC" }) do
-      vim.api.nvim_set_hl(0, group, { bg = "NONE" })
-    end
+    vim.api.nvim_set_hl(0, "TabLineFill", { bg = "NONE" })
+    vim.api.nvim_set_hl(0, "lualine_c_normal", { bg = "NONE" })
   '';
 }

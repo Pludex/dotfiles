@@ -191,6 +191,11 @@
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
+    neofusion = {
+      url = "github:diegoulloao/neofusion.nvim";
+      flake = false;
+    };
+
     # browser
 
     nix-firefox-addons = {

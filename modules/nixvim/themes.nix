@@ -1,17 +1,11 @@
-{ base, ... }:
+{ base, inputs, ... }:
 let
-  clearBackground = ''
-    for _, group in ipairs({ "Normal", "NormalFloat", "NormalNC", "SignColumn", "EndOfBuffer" }) do
-      vim.api.nvim_set_hl(0, group, { bg = "none" })
-    end
-  '';
-
   nightfox = flavor: {
     colorschemes.nightfox = {
       enable = true;
       inherit flavor;
       settings.options = {
-        transparent = true;
+        transparent = false;
         terminal_colors = true;
         dim_inactive = false;
         styles = {
@@ -27,8 +21,8 @@ let
       enable = true;
       settings = {
         flavour = flavor;
-        transparent_background = true;
-        float.transparent = true;
+        transparent_background = false;
+        float.transparent = false;
       };
     };
   };
@@ -38,7 +32,7 @@ let
       enable = true;
       settings = {
         style = flavor;
-        transparent = true;
+        transparent = false;
         terminal_colors = true;
         styles = {
           comments.italic = true;
@@ -52,20 +46,6 @@ let
   oxocarbon = background: {
     colorschemes.oxocarbon.enable = true;
     opts.background = background;
-    extraConfigLuaPost = clearBackground;
-    autoCmd = [
-      {
-        event = "ColorScheme";
-        pattern = "oxocarbon";
-        callback = {
-          __raw = ''
-            function()
-              ${clearBackground}
-            end
-          '';
-        };
-      }
-    ];
   };
 
   cyberdream =
@@ -78,12 +58,63 @@ let
         enable = true;
         settings = {
           inherit variant;
-          transparent = true;
+          transparent = false;
           terminal_colors = true;
           italic_comments = true;
           inherit colors;
         };
       };
+    };
+
+  kanagawa = variant: {
+    colorschemes.kanagawa = {
+      enable = true;
+      settings = {
+        theme = variant;
+        background = {
+          dark = variant;
+          light = variant;
+        };
+        transparent = false;
+        terminalColors = true;
+        dimInactive = false;
+        commentStyle.italic = true;
+        keywordStyle.italic = false;
+        statementStyle.bold = true;
+        colors.theme.all.ui.bg_gutter = "none";
+        overrides = {
+          __raw = ''
+            function(colors)
+              local theme = colors.theme
+              return {
+                Pmenu = { fg = theme.ui.shade0, bg = theme.ui.bg_p1 },
+                PmenuSel = { fg = "NONE", bg = theme.ui.bg_p2 },
+              }
+            end
+          '';
+        };
+      };
+    };
+  };
+
+  neofusion =
+    { pkgs, ... }:
+    {
+      extraPlugins = [
+        (pkgs.vimUtils.buildVimPlugin {
+          name = "neofusion-nvim";
+          src = inputs.neofusion;
+        })
+      ];
+      opts.background = "dark";
+      extraConfigLua = ''
+        require("neofusion").setup({
+          terminal_colors = true,
+          dim_inactive = false,
+          transparent_mode = false,
+        })
+        vim.cmd.colorscheme("neofusion")
+      '';
     };
 
   mkTheme = name: {
@@ -112,6 +143,12 @@ in
 
     oxocarbon-dark = oxocarbon "dark";
     oxocarbon-light = oxocarbon "light";
+
+    kanagawa-wave = kanagawa "wave";
+    kanagawa-dragon = kanagawa "dragon";
+    kanagawa-lotus = kanagawa "lotus";
+
+    neofusion = neofusion;
 
     cyberdream-muted = cyberdream {
       variant = "default";
@@ -149,6 +186,12 @@ in
 
     oxocarbon-dark = mkTheme "oxocarbon-dark";
     oxocarbon-light = mkTheme "oxocarbon-light";
+
+    kanagawa-wave = mkTheme "kanagawa-wave";
+    kanagawa-dragon = mkTheme "kanagawa-dragon";
+    kanagawa-lotus = mkTheme "kanagawa-lotus";
+
+    neofusion = mkTheme "neofusion";
 
     cyberdream-muted = mkTheme "cyberdream-muted";
   };
