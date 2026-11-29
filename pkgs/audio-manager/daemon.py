@@ -1,73 +1,13 @@
 #!/usr/bin/env python3
-"""
-audio-manager
-=============
+"""Smart audio ducking daemon.
 
-A production-ready, continuously-running daemon that implements "Smart Audio
-Ducking" for a primary background player (by default Spotify) whenever any
-other MPRIS-compatible application starts playing audio.
+Watches MPRIS players through playerctl and ducks the primary player's
+PipeWire stream (via wpctl) whenever another player is playing.
 
-Design summary
----------------
-* Uses ``playerctl`` (the standard Linux MPRIS command-line client) for all
-  player state detection and volume control. No polling of raw D-Bus is
-  needed: real-time events are consumed through ``playerctl --follow``,
-  giving instant reactions with zero artificial keep-alive delay.
-* Built entirely on ``asyncio`` with asynchronous subprocesses, so multiple
-  long-running ``playerctl --follow`` streams and a periodic self-healing
-  loop all run concurrently without blocking one another.
-* Volume changes are applied as smooth fades (never hard jumps) and a short
-  grace period is used before *restoring* volume, to avoid rapid flapping
-  when a transient player starts/stops repeatedly in quick succession.
-  Ducking down, in contrast, is applied immediately.
-* A user-controlled lock file allows temporarily disabling all ducking
-  behaviour without stopping the daemon.
-* On shutdown (SIGINT/SIGTERM) the primary player's volume is always
-  restored to 100% before the process exits.
-
-Core rule set (Spotify artist-based priority logic)
-----------------------------------------------------
-1. If the primary player's ``artist`` metadata is empty (no track loaded /
-   nothing meaningful playing), its volume is immediately set to 0%,
-   regardless of the transient source's state.
-2. If the artist metadata is non-empty:
-   * transient source playing  -> primary volume = 50% (ducked)
-   * transient source stopped  -> primary volume = 100% (restored)
-3. The target volume is re-applied every loop cycle even when the logical
-   state hasn't changed, which corrects Spotify's habit of silently
-   resetting its own MPRIS volume to 100% whenever a new track starts.
-
-Logging
--------
-Log lines are written to stdout/stderr with no manual timestamps -- when run
-under systemd, the journal already timestamps every line.
-
-Usage
------
-    ./audio-manager.py [--primary spotify] [--transient '*']
-                        [--interval 2.0] [--fade-steps 10]
-                        [--fade-duration 0.5] [--grace-period 1.5]
-                        [--lock-file ~/.cache/audio_manager_paused]
-                        [--blacklist name1,name2]
-                        [--blacklist-json /path/to/blacklist.json]
-                        [--debug]
-
-Example systemd unit (install as ~/.config/systemd/user/audio-manager.service):
-
-    [Unit]
-    Description=Smart Audio Ducking daemon (audio-manager)
-    After=graphical-session.target
-
-    [Service]
-    Type=simple
-    ExecStart=/usr/local/bin/audio-manager.py
-    Restart=on-failure
-    RestartSec=2
-
-    [Install]
-    WantedBy=default.target
-
-Then: systemctl --user daemon-reload && systemctl --user enable --now audio-manager
+Rules:
+1. Primary artist metadata empty -> volume 0%.
+2. Artist non-empty and a transient player is playing -> 50%, otherwise 100%.
+3. The target is re-applied every cycle to correct external volume resets.
 """
 
 from __future__ import annotations
@@ -84,29 +24,18 @@ from typing import AsyncIterator, Dict, Optional, Set
 LOG = logging.getLogger("audio-manager")
 
 
-# --------------------------------------------------------------------------- #
-# Configuration
-# --------------------------------------------------------------------------- #
 class Config:
-    """
-    Central configuration for audio-manager.
-
-    Class attributes hold the built-in defaults; an instance is built from
-    CLI arguments via :meth:`Config.from_args` and carries the effective,
-    possibly-overridden settings used by the running daemon.
-    """
-
-    # --- Defaults -----------------------------------------------------------
     PRIMARY_PLAYER = "spotify"
-    TRANSIENT_PLAYER = "*"          # '*' = any other MPRIS player
-    CHECK_INTERVAL = 0.2            # seconds between self-healing poll cycles
+    TRANSIENT_PLAYER = "*"
+    CHECK_INTERVAL = 0.2
     FADE_STEPS = 10
-    FADE_DURATION = 0.5             # seconds, total fade time
-    RESTORE_GRACE_PERIOD = 0.5      # seconds of silence before un-ducking
+    FADE_DURATION = 0.5
+    RESTORE_GRACE_PERIOD = 0.5
     VOLUME_FULL = 1.0
     VOLUME_DUCKED = 0.5
     VOLUME_MUTED = 0.0
     VOLUME_EPSILON = 0.01
+    NODE_LOOKUP_COOLDOWN = 1.0
     PAUSE_LOCK_FILE = Path.home() / ".cache" / "audio_manager_paused"
     DEFAULT_BLACKLIST = {"playerctld"}
     PLAYERCTL_BIN = "playerctl"
@@ -122,6 +51,7 @@ class Config:
         self.volume_ducked: float = self.VOLUME_DUCKED
         self.volume_muted: float = self.VOLUME_MUTED
         self.volume_epsilon: float = self.VOLUME_EPSILON
+        self.node_lookup_cooldown: float = self.NODE_LOOKUP_COOLDOWN
         self.pause_lock_file: Path = self.PAUSE_LOCK_FILE
         self.blacklist: Set[str] = set(self.DEFAULT_BLACKLIST)
         self.debug: bool = False
@@ -139,22 +69,13 @@ class Config:
         cfg.debug = args.debug
 
         if args.blacklist:
-            cfg.blacklist |= {
-                name.strip().lower() for name in args.blacklist.split(",") if name.strip()
-            }
-
+            cfg.blacklist |= {n.strip().lower() for n in args.blacklist.split(",") if n.strip()}
         if args.blacklist_json:
             cfg.blacklist |= cls._load_blacklist_json(args.blacklist_json)
-
         return cfg
 
     @staticmethod
     def _load_blacklist_json(path: str) -> Set[str]:
-        """Load an additional blacklist from a JSON file.
-
-        Accepts either a plain JSON array of names, or an object of the form
-        ``{"blacklist": ["name1", "name2"]}``.
-        """
         p = Path(path).expanduser()
         try:
             with p.open("r", encoding="utf-8") as fh:
@@ -168,53 +89,46 @@ class Config:
         elif isinstance(data, list):
             entries = data
         else:
-            LOG.error("Unsupported blacklist JSON structure in %s (expected list or object)", p)
+            LOG.error("Unsupported blacklist JSON structure in %s", p)
             return set()
-
         return {str(x).strip().lower() for x in entries if str(x).strip()}
 
 
-# --------------------------------------------------------------------------- #
-# Low-level playerctl helpers
-# --------------------------------------------------------------------------- #
-async def run_playerctl(*args: str, timeout: float = 5.0) -> str:
-    """Run a one-shot playerctl command and return its stripped stdout.
-
-    Non-zero exit codes (e.g. "No players found") are tolerated and simply
-    yield an empty string; genuine failures to spawn or a timeout raise
-    RuntimeError.
-    """
+async def run_cmd(*cmd: str, timeout: float = 5.0) -> str:
+    """Run a command and return stripped stdout. Raises RuntimeError on failure."""
     try:
         proc = await asyncio.create_subprocess_exec(
-            Config.PLAYERCTL_BIN,
-            *args,
+            *cmd,
             stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
         )
     except FileNotFoundError as exc:
-        raise RuntimeError(f"'{Config.PLAYERCTL_BIN}' binary not found in PATH") from exc
+        raise RuntimeError(f"'{cmd[0]}' not found in PATH") from exc
 
     try:
-        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
     except asyncio.TimeoutError as exc:
         proc.kill()
         await proc.wait()
-        raise RuntimeError(f"playerctl {' '.join(args)} timed out after {timeout}s") from exc
+        raise RuntimeError(f"{cmd[0]} timed out after {timeout}s") from exc
 
-    if proc.returncode not in (0, None) and stderr:
-        LOG.debug("playerctl %s -> exit %s, stderr: %s", args, proc.returncode, stderr.decode(errors="replace").strip())
+    if proc.returncode != 0:
+        raise RuntimeError(f"{cmd[0]} exited with {proc.returncode}")
+    return out.decode(errors="replace").strip()
 
-    return stdout.decode(errors="replace").strip()
+
+async def run_playerctl(*args: str) -> str:
+    """Like run_cmd, but a non-zero exit (e.g. no players) yields an empty string."""
+    try:
+        return await run_cmd(Config.PLAYERCTL_BIN, *args)
+    except RuntimeError as exc:
+        if "not found" in str(exc) or "timed out" in str(exc):
+            raise
+        return ""
 
 
 async def stream_playerctl(*args: str) -> AsyncIterator[str]:
-    """Yield stripped lines from a long-running ``playerctl --follow`` process.
-
-    If the underlying process exits for any reason (player closed,
-    playerctld restarted, transient error, ...), it is automatically
-    respawned after a short backoff so the stream is effectively permanent
-    for the lifetime of the daemon.
-    """
+    """Yield lines from a `playerctl --follow` process, respawning it if it exits."""
     while True:
         proc: Optional[asyncio.subprocess.Process] = None
         try:
@@ -222,7 +136,7 @@ async def stream_playerctl(*args: str) -> AsyncIterator[str]:
                 Config.PLAYERCTL_BIN,
                 *args,
                 stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL,
             )
             assert proc.stdout is not None
             async for raw_line in proc.stdout:
@@ -233,13 +147,11 @@ async def stream_playerctl(*args: str) -> AsyncIterator[str]:
                 await proc.wait()
             raise
         except FileNotFoundError:
-            LOG.error("'%s' binary not found in PATH; retrying in 5s", Config.PLAYERCTL_BIN)
+            LOG.error("'%s' not found in PATH; retrying in 5s", Config.PLAYERCTL_BIN)
             await asyncio.sleep(5.0)
             continue
-        except Exception as exc:  # noqa: BLE001 - keep the stream alive no matter what
+        except Exception as exc:  # noqa: BLE001
             LOG.warning("playerctl stream %s crashed: %s", args, exc)
-        else:
-            LOG.debug("playerctl stream %s ended, respawning", args)
 
         if proc is not None and proc.returncode is None:
             proc.kill()
@@ -247,56 +159,83 @@ async def stream_playerctl(*args: str) -> AsyncIterator[str]:
         await asyncio.sleep(1.0)
 
 
-# --------------------------------------------------------------------------- #
-# Volume control with smooth fades
-# --------------------------------------------------------------------------- #
 class VolumeController:
-    """Controls the MPRIS volume of a single player, with smooth fades."""
+    """Controls the volume of the primary player's PipeWire output stream."""
 
     def __init__(self, player: str, cfg: Config) -> None:
         self.player = player
         self.cfg = cfg
+        self._node_id: Optional[int] = None
+        self._last_lookup: float = 0.0
         self._current_target: Optional[float] = None
         self._fade_task: Optional[asyncio.Task] = None
         self._last_known_volume: float = cfg.volume_full
 
     def is_idle(self) -> bool:
-        """True if no fade is currently in flight."""
         return self._fade_task is None or self._fade_task.done()
 
-    async def get_volume(self) -> Optional[float]:
+    async def _find_node_id(self) -> Optional[int]:
         try:
-            out = await run_playerctl(f"--player={self.player}", "volume")
-        except RuntimeError as exc:
-            LOG.debug("Could not read volume for '%s': %s", self.player, exc)
+            data = json.loads(await run_cmd("pw-dump"))
+        except (RuntimeError, json.JSONDecodeError) as exc:
+            LOG.debug("pw-dump failed: %s", exc)
             return None
+
+        wanted = self.player.lower()
+        for obj in data:
+            if obj.get("type") != "PipeWire:Interface:Node":
+                continue
+            props = obj.get("info", {}).get("props", {})
+            if props.get("media.class") != "Stream/Output/Audio":
+                continue
+            names = (props.get("node.name"), props.get("application.name"), props.get("media.name"))
+            if any(isinstance(n, str) and n.lower() == wanted for n in names):
+                return obj["id"]
+        return None
+
+    async def _resolve_node(self) -> Optional[int]:
+        if self._node_id is not None:
+            return self._node_id
+        now = asyncio.get_running_loop().time()
+        if now - self._last_lookup < self.cfg.node_lookup_cooldown:
+            return None
+        self._last_lookup = now
+        self._node_id = await self._find_node_id()
+        if self._node_id is not None:
+            LOG.debug("Resolved PipeWire node %s for '%s'", self._node_id, self.player)
+        return self._node_id
+
+    async def _wpctl(self, command: str, *extra: str) -> Optional[str]:
+        node = await self._resolve_node()
+        if node is None:
+            return None
+        try:
+            return await run_cmd("wpctl", command, str(node), *extra)
+        except RuntimeError as exc:
+            LOG.debug("wpctl %s failed for node %s: %s", command, node, exc)
+            self._node_id = None
+            return None
+
+    async def get_volume(self) -> Optional[float]:
+        out = await self._wpctl("get-volume")
         if not out:
             return None
         try:
-            return float(out)
-        except ValueError:
-            LOG.debug("Unparseable volume output for '%s': %r", self.player, out)
+            return float(out.split()[1])
+        except (IndexError, ValueError):
+            LOG.debug("Unparseable wpctl output: %r", out)
             return None
 
     async def set_volume(self, value: float) -> None:
         value = max(0.0, min(1.0, value))
-        try:
-            await run_playerctl(f"--player={self.player}", "volume", f"{value:.3f}")
+        if await self._wpctl("set-volume", f"{value:.3f}") is not None:
             self._last_known_volume = value
-        except RuntimeError as exc:
-            LOG.warning("Failed to set volume for '%s': %s", self.player, exc)
 
     async def fade_to(self, target: float) -> None:
-        """Smoothly fade this player's volume to ``target``.
-
-        Any fade already in progress is cancelled first, so rapid state
-        changes always converge to the latest requested target instead of
-        stacking competing fades.
-        """
         target = max(0.0, min(1.0, target))
 
         if self._current_target is not None and abs(self._current_target - target) < self.cfg.volume_epsilon:
-            return  # Already at, or already fading toward, this target.
+            return
 
         if self._fade_task is not None and not self._fade_task.done():
             self._fade_task.cancel()
@@ -323,8 +262,7 @@ class VolumeController:
         step_delay = self.cfg.fade_duration / steps
         try:
             for i in range(1, steps + 1):
-                value = start + delta * (i / steps)
-                await self.set_volume(value)
+                await self.set_volume(start + delta * (i / steps))
                 await asyncio.sleep(step_delay)
             LOG.info("Volume for '%s' faded to %.0f%%", self.player, target * 100)
         except asyncio.CancelledError:
@@ -332,24 +270,7 @@ class VolumeController:
             raise
 
 
-# --------------------------------------------------------------------------- #
-# Main ducking engine
-# --------------------------------------------------------------------------- #
 class DuckingEngine:
-    """
-    Orchestrates state monitoring and volume control.
-
-    Two long-lived ``playerctl --follow`` streams feed real-time events:
-
-    * the primary player's ``artist`` metadata (drives Rule 1 / Rule 2), and
-    * every player's playback status (drives transient-source detection).
-
-    A periodic loop wakes up either on a state-change event or every
-    ``check_interval`` seconds, whichever comes first, re-syncs state from
-    one-shot playerctl calls (self-healing against any missed stream
-    events) and (re-)applies the target volume.
-    """
-
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.volume_ctl = VolumeController(cfg.primary_player, cfg)
@@ -357,16 +278,13 @@ class DuckingEngine:
         self.artist: str = ""
         self.player_statuses: Dict[str, str] = {}
 
-        self.transient_raw_active: bool = False
         self._false_since: Optional[float] = None
         self._steady_target: float = cfg.volume_full
 
         self.change_event = asyncio.Event()
         self.shutdown_event = asyncio.Event()
 
-    # -- relevance / filtering -------------------------------------------- #
     def is_relevant_player(self, name: str) -> bool:
-        """Whether a given player name counts as a candidate transient source."""
         lname = name.lower()
         if lname == self.cfg.primary_player.lower():
             return False
@@ -386,17 +304,10 @@ class DuckingEngine:
         return self.cfg.pause_lock_file.exists()
 
     def _update_hysteresis(self) -> bool:
-        """Return the *effective* (debounced) transient-active state.
+        """Duck instantly, but restore only after the grace period of silence."""
+        now = asyncio.get_running_loop().time()
 
-        Ducking engages instantly. Restoring is delayed by
-        ``restore_grace_period`` seconds of continuous silence, to avoid
-        flapping when a transient player starts/stops in quick bursts.
-        """
-        now = asyncio.get_event_loop().time()
-        raw = self._recompute_transient_active()
-        self.transient_raw_active = raw
-
-        if raw:
+        if self._recompute_transient_active():
             self._false_since = None
             return True
 
@@ -404,7 +315,6 @@ class DuckingEngine:
             self._false_since = now
         return (now - self._false_since) < self.cfg.restore_grace_period
 
-    # -- streams ------------------------------------------------------------ #
     async def _watch_artist(self) -> None:
         args = (f"--player={self.cfg.primary_player}", "--follow", "metadata", "--format", "{{artist}}")
         async for line in stream_playerctl(*args):
@@ -429,7 +339,6 @@ class DuckingEngine:
                     LOG.debug("Player '%s' status -> %s", name, status)
                 self.change_event.set()
 
-    # -- self-healing resync -------------------------------------------- #
     async def _resync_players(self) -> None:
         try:
             out = await run_playerctl("--all-players", "metadata", "--format", "{{playerName}}::{{status}}")
@@ -462,7 +371,6 @@ class DuckingEngine:
         if out != self.artist:
             self.artist = out
 
-    # -- decision + application ------------------------------------------ #
     async def _apply_state(self) -> None:
         paused = self._is_paused_override()
         effective_transient = self._update_hysteresis()
@@ -486,21 +394,16 @@ class DuckingEngine:
             )
             self._steady_target = target
             await self.volume_ctl.fade_to(target)
-        else:
-            # Steady state unchanged: guard against external volume resets
-            # (e.g. Spotify snapping back to 100% on a new track) by
-            # re-applying the target directly, but only when no fade is
-            # already in flight.
-            if self.volume_ctl.is_idle():
-                actual = await self.volume_ctl.get_volume()
-                if actual is not None and abs(actual - target) > self.cfg.volume_epsilon:
-                    LOG.info(
-                        "Detected volume drift for '%s' (actual=%.0f%%, expected=%.0f%%); re-applying",
-                        self.cfg.primary_player,
-                        actual * 100,
-                        target * 100,
-                    )
-                    await self.volume_ctl.set_volume(target)
+        elif self.volume_ctl.is_idle():
+            actual = await self.volume_ctl.get_volume()
+            if actual is not None and abs(actual - target) > self.cfg.volume_epsilon:
+                LOG.info(
+                    "Volume drift for '%s' (actual=%.0f%%, expected=%.0f%%); re-applying",
+                    self.cfg.primary_player,
+                    actual * 100,
+                    target * 100,
+                )
+                await self.volume_ctl.set_volume(target)
 
     async def _periodic_loop(self) -> None:
         while not self.shutdown_event.is_set():
@@ -514,7 +417,6 @@ class DuckingEngine:
             await self._resync_artist()
             await self._apply_state()
 
-    # -- lifecycle -------------------------------------------------------- #
     async def _restore_on_exit(self) -> None:
         LOG.info("Restoring '%s' volume to 100%% before exit", self.cfg.primary_player)
         await self.volume_ctl.set_volume(self.cfg.volume_full)
@@ -559,53 +461,49 @@ class DuckingEngine:
         LOG.info("audio-manager stopped cleanly")
 
 
-# --------------------------------------------------------------------------- #
-# CLI entry point
-# --------------------------------------------------------------------------- #
 def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="audio-manager",
-        description="Smart Audio Ducking daemon using playerctl / MPRIS.",
+        description="Smart audio ducking daemon using playerctl and PipeWire.",
     )
     parser.add_argument(
         "--primary", default=Config.PRIMARY_PLAYER,
-        help=f"Primary (background) player name to duck (default: {Config.PRIMARY_PLAYER})",
+        help="MPRIS player name to duck; also matched against the PipeWire stream name "
+             f"(default: {Config.PRIMARY_PLAYER})",
     )
     parser.add_argument(
         "--transient", default=Config.TRANSIENT_PLAYER,
-        help="Transient player name that triggers ducking, or '*' for any other player "
-             f"(default: {Config.TRANSIENT_PLAYER})",
+        help=f"Player that triggers ducking, or '*' for any other (default: {Config.TRANSIENT_PLAYER})",
     )
     parser.add_argument(
         "--interval", type=float, default=Config.CHECK_INTERVAL,
-        help=f"Periodic self-healing check interval in seconds (default: {Config.CHECK_INTERVAL})",
+        help=f"Self-healing check interval in seconds (default: {Config.CHECK_INTERVAL})",
     )
     parser.add_argument(
         "--fade-steps", type=int, default=Config.FADE_STEPS,
-        help=f"Number of steps in a volume fade (default: {Config.FADE_STEPS})",
+        help=f"Steps per fade (default: {Config.FADE_STEPS})",
     )
     parser.add_argument(
         "--fade-duration", type=float, default=Config.FADE_DURATION,
-        help=f"Total duration of a volume fade in seconds (default: {Config.FADE_DURATION})",
+        help=f"Fade duration in seconds (default: {Config.FADE_DURATION})",
     )
     parser.add_argument(
         "--grace-period", type=float, default=Config.RESTORE_GRACE_PERIOD,
-        help="Seconds of continuous silence from the transient source before restoring "
-             f"volume (default: {Config.RESTORE_GRACE_PERIOD})",
+        help=f"Seconds of silence before restoring volume (default: {Config.RESTORE_GRACE_PERIOD})",
     )
     parser.add_argument(
         "--lock-file", default=str(Config.PAUSE_LOCK_FILE),
-        help=f"Path to a lock file that, when present, disables ducking (default: {Config.PAUSE_LOCK_FILE})",
+        help=f"While this file exists, ducking is disabled (default: {Config.PAUSE_LOCK_FILE})",
     )
     parser.add_argument(
         "--blacklist", default="",
-        help="Comma-separated list of additional player names to always ignore",
+        help="Comma-separated player names to always ignore",
     )
     parser.add_argument(
         "--blacklist-json", default=None,
-        help="Path to a JSON file with a blacklist array, or {'blacklist': [...]} object",
+        help="JSON file with a blacklist array, or {'blacklist': [...]}",
     )
-    parser.add_argument("--debug", action="store_true", help="Enable verbose debug logging")
+    parser.add_argument("--debug", action="store_true", help="Enable debug logging")
     return parser.parse_args(argv)
 
 

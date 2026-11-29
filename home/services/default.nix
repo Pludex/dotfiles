@@ -31,7 +31,7 @@
           Service = {
             Type = "simple";
             ExecStart = ''
-              ${pkgs.myPkgs.audio-manager}/bin/audio-manager --primary ${base.players.music} --blacklist chromium
+              ${pkgs.myPkgs.audio-manager}/bin/audio-manager --primary ${base.players.music}
             '';
 
             Restart = "on-failure";

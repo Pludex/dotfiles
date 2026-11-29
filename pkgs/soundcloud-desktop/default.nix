@@ -4,6 +4,8 @@
   appimageTools,
   fetchurl,
   makeDesktopItem,
+  makeWrapper,
+  base,
 }:
 
 let
@@ -15,6 +17,8 @@ let
   src = fetchurl { inherit (source) url hash; };
 
   contents = appimageTools.extract { inherit pname version src; };
+
+  playerName = base.players.${pname};
 
   desktopItem = makeDesktopItem {
     name = pname;
@@ -42,6 +46,13 @@ appimageTools.wrapType2 {
       size=$(basename "$(dirname "$(dirname "$icon")")")
       install -Dm444 "$icon" "$out/share/icons/hicolor/$size/apps/${pname}.png"
     done
+
+    source "${makeWrapper}/nix-support/setup-hook"
+    wrapProgram $out/bin/${pname} \
+      --set PIPEWIRE_PROPS ${lib.escapeShellArg "{ application.name = ${playerName} }"} \
+      --set PIPEWIRE_ALSA ${
+        lib.escapeShellArg "{ stream.props = { node.name = ${playerName} application.name = ${playerName} media.name = ${playerName} } }"
+      }
   '';
 
   meta = {

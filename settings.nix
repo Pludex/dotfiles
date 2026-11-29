@@ -58,6 +58,7 @@ in
       music = "soundcloud_desktop";
       musicIcon = " ";
       soundcloud = "SoundColud";
+      soundcloud-desktop = "soundcloud_desktop";
     };
 
     vivaldi = {
