@@ -218,7 +218,7 @@ in
         size = 22;
       };
 
-      base16Scheme = theme "carbonfox";
+      base16Scheme = theme "oxocarbon-dark";
       polarity = base16Scheme.variant;
 
       theme = name: themes.${name};
@@ -240,6 +240,30 @@ in
             base09 = "3ddbd9";
             base0A = "08bdba";
             base0B = "25be6a";
+            base0C = "33b1ff";
+            base0D = "78a9ff";
+            base0E = "be95ff";
+            base0F = "ff7eb6";
+          };
+        };
+
+        oxocarbon-dark = {
+          name = "oxocarbon-dark";
+          author = "nyoom-engineering";
+          variant = "dark";
+          palette = {
+            base00 = "161616";
+            base01 = "2a2a2a";
+            base02 = "404040";
+            base03 = "5c5c5c";
+            base04 = "d5d5d5";
+            base05 = "f3f3f3";
+            base06 = "ffffff";
+            base07 = "ffffff";
+            base08 = "ee5396";
+            base09 = "3ddbd9";
+            base0A = "08bdba";
+            base0B = "42be65";
             base0C = "33b1ff";
             base0D = "78a9ff";
             base0E = "be95ff";
