@@ -22,7 +22,7 @@
     ./languages/system.nix
     ./languages/web.nix
 
-    ./themes
+    ./themes.nix
     ./plugins
   ];
 }
