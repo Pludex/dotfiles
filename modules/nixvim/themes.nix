@@ -68,8 +68,26 @@ let
     ];
   };
 
+  cyberdream =
+    {
+      variant,
+      colors ? { },
+    }:
+    {
+      colorschemes.cyberdream = {
+        enable = true;
+        settings = {
+          inherit variant;
+          transparent = true;
+          terminal_colors = true;
+          italic_comments = true;
+          inherit colors;
+        };
+      };
+    };
+
   mkTheme = name: {
-    modules.nixvim.themes = [name];
+    modules.nixvim.themes = [ name ];
   };
 in
 {
@@ -94,6 +112,20 @@ in
 
     oxocarbon-dark = oxocarbon "dark";
     oxocarbon-light = oxocarbon "light";
+
+    cyberdream-muted = cyberdream {
+      variant = "default";
+      colors.dark = {
+        red = "#e8796f";
+        orange = "#e3a875";
+        yellow = "#e3c875";
+        green = "#7ee088";
+        cyan = "#7ed8e8";
+        blue = "#78a8e8";
+        purple = "#b07ee8";
+        magenta = "#e878d8";
+      };
+    };
   };
 
   tools.nixvim.theme = {
@@ -117,6 +149,8 @@ in
 
     oxocarbon-dark = mkTheme "oxocarbon-dark";
     oxocarbon-light = mkTheme "oxocarbon-light";
+
+    cyberdream-muted = mkTheme "cyberdream-muted";
   };
 
   defaults.tools.nixvim.theme = base.base16Scheme.name;

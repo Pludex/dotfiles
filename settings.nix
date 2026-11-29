@@ -218,7 +218,7 @@ in
         size = 22;
       };
 
-      base16Scheme = theme "oxocarbon-dark";
+      base16Scheme = theme "carbonfox";
       polarity = base16Scheme.variant;
 
       theme = name: themes.${name};
@@ -268,6 +268,30 @@ in
             base0D = "78a9ff";
             base0E = "be95ff";
             base0F = "ff7eb6";
+          };
+        };
+
+        cyberdream-muted = {
+          name = "cyberdream-muted";
+          author = "Scott McKendry";
+          variant = "dark";
+          palette = {
+            base00 = "16181a";
+            base01 = "1e2124";
+            base02 = "3c4048";
+            base03 = "7b8496";
+            base04 = "7b8496";
+            base05 = "ffffff";
+            base06 = "16181a";
+            base07 = "ffffff";
+            base08 = "e8796f";
+            base09 = "e3a875";
+            base0A = "e3c875";
+            base0B = "7ee088";
+            base0C = "7ed8e8";
+            base0D = "78a8e8";
+            base0E = "b07ee8";
+            base0F = "e878d8";
           };
         };
       };
