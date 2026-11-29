@@ -114,6 +114,8 @@ let
           transparent_mode = false,
         })
         vim.cmd.colorscheme("neofusion")
+        vim.api.nvim_set_hl(0, "TabLineFill", { bg = "NONE" })
+        vim.api.nvim_set_hl(0, "lualine_c_normal", { bg = "NONE" })
       '';
     };
 
