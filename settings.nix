@@ -219,7 +219,7 @@ in
         size = 22;
       };
 
-      base16Scheme = theme "neofusion";
+      base16Scheme = theme "carbonfox";
       polarity = base16Scheme.variant;
 
       theme = name: themes.${name};
