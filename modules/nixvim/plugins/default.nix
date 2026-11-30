@@ -32,6 +32,7 @@ in
       leetcode = ./leetcode;
       lspkind = ./lspkind;
       luasnip = ./luasnip;
+      mini-indentscope = ./mini/indentscope.nix;
       neo-tree = ./neo-tree;
       noice = ./noice;
       obsidian = ./obsidian;
@@ -130,6 +131,10 @@ in
     diagnostics = {
       trouble = plugin "trouble";
     };
+
+    indent = {
+      mini-indentscope = plugin "mini-indentscope";
+    };
   };
 
   defaults.tools.nixvim = {
@@ -150,5 +155,6 @@ in
     sudo-write = "suda";
     terminal = "toggleterm";
     diagnostics = "trouble";
+    indent = "mini-indentscope";
   };
 }

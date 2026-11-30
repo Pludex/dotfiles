@@ -17,14 +17,6 @@
         };
       };
 
-      # pairs = {
-      #   modes = {
-      #     insert = true;
-      #     command = true;
-      #     terminal = true;
-      #   };
-      # };
-
       comment = {
         mappings = {
           comment = "<leader>/";
