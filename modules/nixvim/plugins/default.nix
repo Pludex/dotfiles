@@ -1,5 +1,5 @@
 let
-  plugin = name: isDefault: { modules.nixvim.plugins = [ name ]; };
+  plugin = name: { modules.nixvim.plugins = [ name ]; };
 in
 {
   modules.nixvim = {
@@ -10,12 +10,9 @@ in
       ./lsp
       ./lualine
       ./mini
-      ./navic
       ./schemastore
       ./treesitter
-      ./treesitter-context
       ./web-devicons
-      ./yazi
       ./which-key
     ];
 
@@ -33,6 +30,7 @@ in
       lspkind = ./lspkind;
       luasnip = ./luasnip;
       mini-indentscope = ./mini/indentscope.nix;
+      navic = ./navic;
       neo-tree = ./neo-tree;
       noice = ./noice;
       obsidian = ./obsidian;
@@ -44,7 +42,9 @@ in
       suda = ./suda;
       telescope = ./telescope;
       toggleterm = ./toggleterm;
+      treesitter-context = ./treesitter-context;
       trouble = ./trouble;
+      yazi = ./yazi;
     };
   };
 
@@ -70,6 +70,10 @@ in
       snacks-explorer = plugin "snacks-explorer";
     };
 
+    file-manager = {
+      yazi = plugin "yazi";
+    };
+
     picker = {
       telescope = plugin "telescope";
       snacks-picker = plugin "snacks-picker";
@@ -78,6 +82,18 @@ in
     notifier = {
       noice = plugin "noice";
       snacks-notifier = plugin "snacks-notifier";
+    };
+
+    breadcrumbs = {
+      navic = plugin "navic";
+    };
+
+    sticky-context = {
+      treesitter-context = plugin "treesitter-context";
+    };
+
+    indent = {
+      mini-indentscope = plugin "mini-indentscope";
     };
 
     dashboard = {
@@ -131,17 +147,17 @@ in
     diagnostics = {
       trouble = plugin "trouble";
     };
-
-    indent = {
-      mini-indentscope = plugin "mini-indentscope";
-    };
   };
 
   defaults.tools.nixvim = {
     completion = "blink-cmp";
     file-explorer = "neo-tree";
+    file-manager = "yazi";
     picker = "telescope";
     notifier = "noice";
+    breadcrumbs = "navic";
+    sticky-context = "treesitter-context";
+    indent = "mini-indentscope";
     dashboard = "snacks-dashboard";
     image = "snacks-image";
     snippets = "luasnip";
@@ -155,6 +171,5 @@ in
     sudo-write = "suda";
     terminal = "toggleterm";
     diagnostics = "trouble";
-    indent = "mini-indentscope";
   };
 }
