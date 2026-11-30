@@ -2,7 +2,6 @@
   plugins.blink-cmp = {
     enable = true;
     autoLoad = true;
-
     setupLspCapabilities = true;
 
     settings = {
@@ -27,10 +26,23 @@
           "fallback"
         ];
 
+        "<C-u>" = [
+          "scroll_documentation_up"
+          "fallback"
+        ];
+        "<C-d>" = [
+          "scroll_documentation_down"
+          "fallback"
+        ];
+
         "<C-space>" = [
           "show"
           "show_documentation"
           "hide_documentation"
+        ];
+        "<C-e>" = [
+          "hide"
+          "fallback"
         ];
         "<Tab>" = [
           "accept"
@@ -45,6 +57,12 @@
 
       completion = {
         accept.auto_brackets.enabled = true;
+
+        list.selection = {
+          preselect = true;
+          auto_insert = false;
+        };
+
         trigger = {
           show_on_keyword = true;
           show_on_trigger_character = true;
@@ -52,9 +70,11 @@
 
         documentation = {
           auto_show = true;
-          auto_show_delay_ms = 200;
-          window.border = "rounded";
-          windown.winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection,Search:None,CurSearch:None";
+          auto_show_delay_ms = 150;
+          window = {
+            border = "rounded";
+            winhighlight = "Normal:BlinkCmpDoc,FloatBorder:BlinkCmpDocBorder,CursorLine:BlinkCmpDocCursorLine,Search:None";
+          };
         };
 
         ghost_text = {
@@ -64,16 +84,18 @@
 
         menu = {
           auto_show = true;
-
           border = "rounded";
+          winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection,Search:None";
+
           draw = {
+            gap = 2;
+            treesitter = [ "lsp" ];
             columns.__raw = ''
-              { { "label", "label_description", gap = 1 }, { "kind_icon", gap = 1, "kind" } }
+              { { "kind_icon" }, { "label", "label_description", gap = 1 }, { "kind", "source_name", gap = 1 } }
             '';
             components = {
               kind_icon = {
                 ellipsis = false;
-
                 text.__raw = ''
                   function(ctx)
                     local icon = ctx.kind_icon
@@ -88,7 +110,6 @@
                     return icon .. ctx.icon_gap
                   end
                 '';
-
                 highlight.__raw = ''
                   function(ctx)
                     local hl = ctx.kind_hl
@@ -102,6 +123,18 @@
                   end
                 '';
               };
+
+              source_name = {
+                width = {
+                  max = 10;
+                };
+                text.__raw = ''
+                  function(ctx)
+                    return "[" .. ctx.source_name .. "]"
+                  end
+                '';
+                highlight = "BlinkCmpSource";
+              };
             };
           };
         };
@@ -109,8 +142,9 @@
 
       fuzzy = {
         frecency.enabled = true;
-        implementation = "prefer_rust_with_warning"; # "rust" | "lua" | "prefer_rust..."
+        implementation = "prefer_rust_with_warning";
         sorts = [
+          "exact"
           "score"
           "sort_text"
         ];
@@ -161,7 +195,17 @@
 
       signature = {
         enabled = true;
+        window.border = "rounded";
       };
     };
+  };
+
+  highlight = {
+    BlinkCmpMenu.bg = "NONE";
+    BlinkCmpMenuBorder.bg = "NONE";
+    BlinkCmpDoc.bg = "NONE";
+    BlinkCmpDocBorder.bg = "NONE";
+    BlinkCmpSignatureHelp.bg = "NONE";
+    BlinkCmpSignatureHelpBorder.bg = "NONE";
   };
 }
