@@ -1,19 +1,30 @@
 {
   plugins.navic = {
     enable = true;
+
     settings = {
       highlight = true;
+      separator = "  ";
+      depth_limit = 5;
+      depth_limit_indicator = "…";
+      safe_output = true;
       click = true;
+
       lsp = {
         auto_attach = true;
+        preference = null;
       };
 
       icons.__raw = ''
         (function()
-          local lspkind_icons = require("lspkind").symbol_map
+          local ok, lspkind = pcall(require, "lspkind")
+          if not ok or not lspkind.symbol_map then
+            return {}
+          end
+
           local navic_icons = {}
-          for kind, icon in pairs(lspkind_icons) do
-            navic_icons[kind] = icon .. " "
+          for kind, icon in pairs(lspkind.symbol_map) do
+            navic_icons[kind] = vim.trim(icon) .. " "
           end
           return navic_icons
         end)()
@@ -26,4 +37,15 @@
       require("nvim-navic").attach(client, bufnr)
     end
   '';
+
+  highlight = {
+    NavicSeparator = {
+      fg = "#6c7086";
+      bg = "NONE";
+    };
+    NavicText = {
+      fg = "#cdd6f4";
+      bg = "NONE";
+    };
+  };
 }
