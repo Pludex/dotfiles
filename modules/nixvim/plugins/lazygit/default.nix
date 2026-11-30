@@ -2,42 +2,101 @@
 {
   extraPackages = with pkgs; [ lazygit ];
 
-  extraPlugins = with pkgs.vimPlugins; [ lazygit-nvim ];
+  plugins.lazygit = {
+    enable = true;
 
-  globals = {
-    lazygit_floating_window_scaling_factor = 0.85;
-    lazygit_floating_window_winblend = 0;
-    lazygit_floating_window_border_chars = [
-      "╭"
-      "─"
-      "╮"
-      "│"
-      "╯"
-      "─"
-      "╰"
-      "│"
-    ];
+    settings = {
+      floating_window_winblend = 0;
+      floating_window_scaling_factor = 0.88;
+      floating_window_border_chars = [
+        "╭"
+        "─"
+        "╮"
+        "│"
+        "╯"
+        "─"
+        "╰"
+        "│"
+      ];
+      floating_window_use_plenary = 0;
+      use_neovim_remote = 1;
+      use_custom_config_file_path = 0;
+    };
   };
 
   keymaps = [
     {
       mode = "n";
       key = "<C-;>";
-      action = "<cmd>LazyGit<CR>";
+      action = "<CMD>LazyGit<CR>";
       options = {
         desc = "LazyGit";
         silent = true;
       };
     }
-
     {
       mode = "t";
       key = "<C-;>";
       action = "q";
       options = {
-        desc = "close lazygit";
+        desc = "Close LazyGit";
+        silent = true;
+      };
+    }
+    {
+      mode = "n";
+      key = "<leader>gg";
+      action = "<CMD>LazyGit<CR>";
+      options = {
+        desc = "LazyGit";
+        silent = true;
+      };
+    }
+    {
+      mode = "n";
+      key = "<leader>gf";
+      action = "<CMD>LazyGitFilterCurrentFile<CR>";
+      options = {
+        desc = "LazyGit current file history";
+        silent = true;
+      };
+    }
+    {
+      mode = "n";
+      key = "<leader>gc";
+      action = "<CMD>LazyGitFilter<CR>";
+      options = {
+        desc = "LazyGit commits";
         silent = true;
       };
     }
   ];
+
+  plugins.which-key.settings.spec = [
+    {
+      __unkeyed-1 = "<leader>g";
+      group = "Git";
+      icon = "󰊢 ";
+    }
+    {
+      __unkeyed-1 = "<leader>gg";
+      desc = "LazyGit";
+      icon = "󰊢 ";
+    }
+    {
+      __unkeyed-1 = "<leader>gf";
+      desc = "Current file history";
+      icon = "󰋚 ";
+    }
+    {
+      __unkeyed-1 = "<leader>gc";
+      desc = "Project commits";
+      icon = " ";
+    }
+  ];
+
+  highlight = {
+    LazyGitFloat.bg = "NONE";
+    LazyGitBorder.bg = "NONE";
+  };
 }
