@@ -10,7 +10,6 @@
       ./diagnostic.nix
       ./keymaps.nix
       ./options.nix
-      ./window.nix
     ];
   };
 
