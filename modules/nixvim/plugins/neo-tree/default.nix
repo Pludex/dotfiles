@@ -18,12 +18,46 @@ in
       close_if_last_window = true;
       async_directory_scan = "always";
       popup_border_style = "rounded";
+      enable_git_status = true;
+      enable_diagnostics = true;
+      hide_root_node = true;
+      retain_hidden_root_indent = true;
+
+      source_selector = {
+        winbar = true;
+        statusline = false;
+        show_scrolled_off_parent_node = false;
+        content_layout = "center";
+        tabs_layout = "equal";
+        separator = "";
+        sources = [
+          {
+            source = "filesystem";
+            display_name = " 󰉓 Files ";
+          }
+          {
+            source = "buffers";
+            display_name = " 󰈙 Buffers ";
+          }
+          {
+            source = "git_status";
+            display_name = " 󰊢 Git ";
+          }
+        ];
+      };
 
       filesystem = {
+        bind_to_cwd = false;
         filtered_items = {
-          visible = true;
+          visible = false;
           hide_dotfiles = false;
           hide_gitignored = false;
+          hide_by_name = [
+            ".git"
+            ".DS_Store"
+            "thumbs.db"
+            "node_modules"
+          ];
         };
 
         follow_current_file = {
@@ -31,19 +65,27 @@ in
           leave_dirs_open = false;
         };
 
+        group_empty_dirs = true;
+        hijack_netrw_behavior = "open_default";
         use_libuv_file_watcher = true;
       };
 
       window = {
         position = "left";
-        width = 35;
+        width = 34;
 
         mappings = {
           "l" = "open";
           "h" = "close_node";
           "q" = "close_window";
           "<space>" = "none";
-
+          "P" = {
+            command = "toggle_preview";
+            config = {
+              use_float = true;
+              use_image_nvim = true;
+            };
+          };
           "<C-h>" = "open_leftabove_vs";
           "<C-l>" = "open_rightbelow_vs";
           "<C-j>" = openSplit true;
@@ -57,21 +99,22 @@ in
           padding = 1;
           with_markers = true;
           indent_marker = "│";
-          last_indent_marker = "└";
+          last_indent_marker = "╰";
           with_expanders = true;
-          expander_collapsed = "├";
-          expander_expanded = "├";
+          expander_collapsed = "";
+          expander_expanded = "";
         };
 
         icon = {
-          folder_closed = " ";
-          folder_open = " ";
-          folder_empty = "󰜌 ";
-          default = " ";
+          folder_closed = "󰉋 ";
+          folder_open = "󰝰 ";
+          folder_empty = "󰉖 ";
+          folder_empty_open = "󰷏 ";
+          default = "󰈚 ";
         };
 
         modified = {
-          symbol = "●";
+          symbol = " ";
         };
 
         name = {
@@ -81,24 +124,26 @@ in
 
         diagnostics = {
           symbols = {
-            error = " ";
-            warn = " ";
-            info = "󰋽 ";
-            hint = " ";
-            debug = " ";
-            trace = "[Trace]";
+            error = " ";
+            warn = " ";
+            info = " ";
+            hint = "󰌵 ";
+            debug = " ";
+            trace = "󰏫 ";
           };
         };
 
         git_status = {
           symbols = {
-            added = " ";
-            removed = " ";
-            ignored = " ";
-            modified = " ";
-            renamed = " ";
-            untracked = "󰰧 ";
-            conflict = "󰰰 ";
+            added = " ";
+            modified = " ";
+            deleted = " ";
+            renamed = "󰁕 ";
+            untracked = " ";
+            ignored = " ";
+            unstaged = "󰄱 ";
+            staged = " ";
+            conflict = " ";
           };
         };
 
@@ -187,12 +232,22 @@ in
     }
   ];
 
+  plugins.which-key.settings.spec = [
+    {
+      __unkeyed-1 = "<leader>fe";
+      desc = "Toggle Neo-tree";
+      icon = "󰙅 ";
+    }
+  ];
+
   highlight = {
     NeoTreeNormal.bg = "NONE";
     NeoTreeEndOfBuffer.bg = "NONE";
     NeoTreeWinSeparator.bg = "NONE";
     NeoTreeVertSplit.bg = "NONE";
     NeoTreeNormalNC.bg = "NONE";
+    NeoTreeTabInactive.bg = "NONE";
+    NeoTreeTabSeparatorInactive.bg = "NONE";
   };
 
   plugins.lualine.settings.extensions = [ "neo-tree" ];
