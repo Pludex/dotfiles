@@ -1,10 +1,11 @@
 let
   openFloat = prefills: ''
     function()
-      local width = math.floor(vim.o.columns * 0.8)
-      local height = math.floor(vim.o.lines * 0.8)
+      local width = math.floor(vim.o.columns * 0.82)
+      local height = math.floor(vim.o.lines * 0.82)
       local prefills = ${prefills}
       local buf = vim.api.nvim_create_buf(false, true)
+      vim.bo[buf].bufhidden = "wipe"
 
       local win = vim.api.nvim_open_win(buf, true, {
         relative = "editor",
@@ -14,20 +15,33 @@ let
         col = math.floor((vim.o.columns - width) / 2),
         style = "minimal",
         border = "rounded",
+        title = " Search & Replace ",
+        title_pos = "center",
       })
 
+      vim.wo[win].winblend = 0
       vim.wo[win].winhighlight = table.concat({
         "Normal:GrugFarFloat",
         "NormalFloat:GrugFarFloat",
         "EndOfBuffer:GrugFarFloat",
         "FloatBorder:GrugFarBorder",
-        "FloatTitle:GrugFarBorder",
+        "FloatTitle:GrugFarTitle",
       }, ",")
 
       require("grug-far").open({
         windowCreationCommand = "enew",
         transient = true,
         prefills = prefills,
+      })
+
+      vim.api.nvim_create_autocmd("WinClosed", {
+        pattern = tostring(win),
+        once = true,
+        callback = function()
+          if vim.api.nvim_buf_is_valid(buf) then
+            pcall(vim.api.nvim_buf_delete, buf, { force = true })
+          end
+        end,
       })
     end
   '';
@@ -41,24 +55,28 @@ in
         enable = true;
 
         placeholders = {
-          search.placeholder = "Enter the search word...";
-          replacement.placeholder = "Enter replacement word...";
+          search.placeholder = "Search pattern...";
+          replacement.placeholder = "Replace with...";
         };
       };
 
-      headerMaxWidth = 80;
+      headerMaxWidth = 84;
       minSearchChars = 2;
-      debounceMs = 500;
+      debounceMs = 250;
+      wrap = true;
+      showCompactInputs = false;
+      showInputsTopPadding = true;
+      showInputsBottomPadding = true;
 
       icons = {
         enabled = true;
-        actionEntryBullet = " ";
+        actionEntryBullet = " ";
         searchInputPrefix = " ";
-        replaceInputPrefix = " ";
+        replaceInputPrefix = "󰛔 ";
         filesFilterInputPrefix = "󰈲 ";
-        pathsInputPrefix = "󰴠 ";
-        flagsInputPrefix = " ";
-        resultsStatusReadyPrefix = "  ";
+        pathsInputPrefix = "󰉋 ";
+        flagsInputPrefix = "󰐝 ";
+        resultsStatusReadyPrefix = "󰄬 ";
         resultsChangeIndicator = "┃";
         resultsAddedIndicator = "┃";
         resultsRemovedIndicator = "┃";
@@ -146,21 +164,50 @@ in
   keymaps = [
     {
       mode = "n";
-      key = "<leader>fr";
+      key = "<leader>sr";
       action.__raw = openFloat "{}";
       options = {
-        desc = "Search and replace in repo (float)";
+        desc = "Search and replace in repo";
         silent = true;
       };
     }
     {
       mode = "n";
-      key = "<leader>fb";
+      key = "<leader>sb";
       action.__raw = openFloat ''{ paths = vim.fn.expand("%") }'';
       options = {
-        desc = "Search and replace in current buffer (float)";
+        desc = "Search and replace in buffer";
         silent = true;
       };
     }
   ];
+
+  plugins.which-key.settings.spec = [
+    {
+      __unkeyed-1 = "<leader>s";
+      group = "Search & Replace";
+      icon = "󰛔 ";
+    }
+    {
+      __unkeyed-1 = "<leader>sr";
+      desc = "Search and replace in repo";
+      icon = " ";
+    }
+    {
+      __unkeyed-1 = "<leader>sb";
+      desc = "Search and replace in buffer";
+      icon = "󰈙 ";
+    }
+  ];
+
+  highlight = {
+    GrugFarFloat.bg = "NONE";
+    GrugFarBorder.bg = "NONE";
+    GrugFarTitle.bg = "NONE";
+    GrugFarInputLabel.bg = "NONE";
+    GrugFarInputPlaceholder.bg = "NONE";
+    GrugFarResultsHeader.bg = "NONE";
+    GrugFarResultsPath.bg = "NONE";
+    GrugFarResultsMatch.bg = "NONE";
+  };
 }
