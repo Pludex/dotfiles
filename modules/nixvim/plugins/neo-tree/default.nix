@@ -1,3 +1,6 @@
+let
+  sidebarWidth = 50;
+in
 {
   plugins.neo-tree = {
     enable = true;
@@ -60,7 +63,7 @@
 
       window = {
         position = "left";
-        width = 34;
+        width = sidebarWidth;
 
         mappings = {
           "l" = "open";
@@ -71,16 +74,16 @@
             command = "toggle_preview";
             config = {
               use_float = true;
-              # Route image previews through snacks.image instead of image.nvim
               use_snacks_image = true;
             };
           };
           "<C-h>" = "open_leftabove_vs";
           "<C-l>" = "open_rightbelow_vs";
-          "<C-j>" = "open_belowright_split";
-          "<C-k>" = "open_aboveleft_split";
+          "<C-j>" = "open_split";
+          "<C-k>" = "open_split";
 
-          # Block window-moving and resizing mappings inside Neo-tree so the sidebar stays pinned
+          # Block window-move, resize, and buffer-close keys while focused in the sidebar
+          "<A-s>" = "none";
           "<A-S-h>" = "none";
           "<A-S-j>" = "none";
           "<A-S-k>" = "none";
@@ -104,14 +107,9 @@
           event = "neo_tree_window_after_open";
           handler.__raw = ''
             function(args)
-              if args.position == "left" or args.position == "right" then
-                vim.wo[args.winid].winfixwidth = true
-                -- Prevent normal buffers or buffer-cycling keys (<A-f>/<A-d>) from overwriting the sidebar
-                vim.wo[args.winid].winfixbuf = true
-              elseif args.position == "top" or args.position == "bottom" then
-                vim.wo[args.winid].winfixheight = true
-                vim.wo[args.winid].winfixbuf = true
-              end
+              -- Mark sidebar window directly and lock width without winfixbuf
+              vim.w[args.winid].neotree_sidebar = true
+              vim.wo[args.winid].winfixwidth = true
             end
           '';
         }
@@ -246,25 +244,37 @@
 
   autoCmd = [
     {
-      # Re-anchor Neo-tree to the far-left edge if another window runs <A-S-h> (wincmd H)
+      # Re-anchor and restore width for neo-tree sidebar without re-entrant loops
       event = [
         "WinNew"
         "WinEnter"
+        "WinResized"
       ];
       callback.__raw = ''
         function()
-          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-            local buf = vim.api.nvim_win_get_buf(win)
-            if vim.bo[buf].filetype == "neo-tree" and vim.fn.win_screenpos(win)[2] > 1 then
-              local cur = vim.api.nvim_get_current_win()
-              vim.api.nvim_set_current_win(win)
-              vim.cmd("wincmd H")
-              vim.api.nvim_win_set_width(win, 34)
-              if vim.api.nvim_win_is_valid(cur) then
-                vim.api.nvim_set_current_win(cur)
+          if vim.g._neotree_fixing_layout then
+            return
+          end
+          vim.g._neotree_fixing_layout = true
+
+          local ok, err = pcall(function()
+            for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+              if vim.api.nvim_win_is_valid(win) and vim.w[win].neotree_sidebar then
+                if vim.fn.win_screenpos(win)[2] > 1 then
+                  vim.api.nvim_win_call(win, function()
+                    vim.cmd("wincmd H")
+                  end)
+                end
+                if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_width(win) ~= ${toString sidebarWidth} then
+                  vim.api.nvim_win_set_width(win, ${toString sidebarWidth})
+                end
               end
-              break
             end
+          end)
+
+          vim.g._neotree_fixing_layout = false
+          if not ok then
+            vim.notify(err, vim.log.levels.WARN)
           end
         end
       '';
