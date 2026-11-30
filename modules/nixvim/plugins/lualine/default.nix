@@ -267,6 +267,8 @@ let
     ];
 in
 {
+  opts.showtabline = 2;
+
   plugins.lualine = {
     enable = true;
 
@@ -589,11 +591,12 @@ in
             __unkeyed-1.__raw = ''
               function()
                 local tabs = vim.fn.gettabinfo()
+                local tabpages = vim.api.nvim_list_tabpages()
                 local current_tab = vim.fn.tabpagenr()
                 local parts = {}
 
                 local function to_hex(c)
-                  if type(c) == "number" then
+                  if type(c) == "number" and c >= 0 then
                     return string.format("#%06x", c)
                   elseif type(c) == "string" and c:match("^#%x%x%x%x%x%x$") then
                     return c
@@ -602,17 +605,15 @@ in
                 end
 
                 local function hl_bg(name, fallback)
-                  local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+                  local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
+                  if not ok or not hl then return fallback end
                   return to_hex(hl.bg) or fallback
                 end
 
-                local function hl_fg(name, fallback)
-                  local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
-                  return to_hex(hl.fg) or fallback
-                end
-
                 local function blend(hex_a, hex_b, t)
-                  if not hex_a then return hex_b end
+                  hex_a = to_hex(hex_a)
+                  hex_b = to_hex(hex_b)
+                  if not hex_a then return hex_b or "#1e1e2e" end
                   if not hex_b then return hex_a end
                   local r1 = tonumber(hex_a:sub(2, 3), 16)
                   local g1 = tonumber(hex_a:sub(4, 5), 16)
@@ -631,61 +632,117 @@ in
                   )
                 end
 
-                local base00 = ${builtins.toJSON (if palette ? base00 then "#${palette.base00}" else null)}
-                local base01 = ${builtins.toJSON (if palette ? base01 then "#${palette.base01}" else null)}
-                local base02 = ${builtins.toJSON (if palette ? base02 then "#${palette.base02}" else null)}
-                local base03 = ${builtins.toJSON (if palette ? base03 then "#${palette.base03}" else null)}
-                local base05 = ${builtins.toJSON (if palette ? base05 then "#${palette.base05}" else null)}
-                local accent = ${builtins.toJSON (if palette ? base0D then "#${palette.base0D}" else null)}
+                local function is_editor_buf(bufnr)
+                  if not bufnr or bufnr <= 0 or not vim.api.nvim_buf_is_valid(bufnr) then
+                    return false
+                  end
+                  local ft = vim.bo[bufnr].filetype
+                  local bt = vim.bo[bufnr].buftype
+                  if ft == "neo-tree" or bt == "nofile" or bt == "prompt" then
+                    return false
+                  end
+                  return true
+                end
+
+                local function pick_tab_buf(idx, tab, is_active)
+                  local wins = tab.windows or {}
+                  local cur_win = is_active and vim.api.nvim_get_current_win() or nil
+                  local tab_handle = tabpages[idx]
+                  local tab_win = (tab_handle and vim.api.nvim_tabpage_is_valid(tab_handle))
+                    and vim.api.nvim_tabpage_get_win(tab_handle)
+                    or nil
+
+                  local ordered_wins = {}
+                  if cur_win and vim.tbl_contains(wins, cur_win) then
+                    table.insert(ordered_wins, cur_win)
+                  end
+                  if tab_win and not vim.tbl_contains(ordered_wins, tab_win) then
+                    table.insert(ordered_wins, tab_win)
+                  end
+                  for _, w in ipairs(wins) do
+                    if not vim.tbl_contains(ordered_wins, w) then
+                      table.insert(ordered_wins, w)
+                    end
+                  end
+
+                  for _, w in ipairs(ordered_wins) do
+                    if vim.api.nvim_win_is_valid(w) then
+                      local cfg = vim.api.nvim_win_get_config(w)
+                      if cfg.relative == "" and not vim.w[w].neotree_sidebar then
+                        local b = vim.api.nvim_win_get_buf(w)
+                        if is_editor_buf(b) then
+                          return b
+                        end
+                      end
+                    end
+                  end
+
+                  local active_buf = vim.api.nvim_get_current_buf()
+                  if is_editor_buf(active_buf) then
+                    return active_buf
+                  end
+
+                  for _, w in ipairs(ordered_wins) do
+                    if vim.api.nvim_win_is_valid(w) then
+                      local b = vim.api.nvim_win_get_buf(w)
+                      if b > 0 and vim.api.nvim_buf_is_valid(b) then
+                        return b
+                      end
+                    end
+                  end
+
+                  return 0
+                end
+
+                local base00 = to_hex(${builtins.toJSON (if palette ? base00 then "#${palette.base00}" else null)}) or "#11111b"
+                local base01 = to_hex(${builtins.toJSON (if palette ? base01 then "#${palette.base01}" else null)}) or "#181825"
+                local base02 = to_hex(${builtins.toJSON (if palette ? base02 then "#${palette.base02}" else null)}) or "#313244"
+                local base05 = to_hex(${builtins.toJSON (if palette ? base05 then "#${palette.base05}" else null)}) or "#cdd6f4"
+                local accent = to_hex(${builtins.toJSON (if palette ? base0D then "#${palette.base0D}" else null)})
                   or hl_bg("lualine_a_normal", "#89b4fa")
 
-                local tabline_bg = hl_bg("TabLineFill", "NONE")
-                if tabline_bg == "" then tabline_bg = "NONE" end
-
-                -- Tăng tương phản cho tab không focus: nền tối/đậm hơn, chữ sáng rõ hơn
-                local dark_anchor = base00 or hl_bg("Normal", "#11111b")
-                local inactive_bg = blend(dark_anchor, base01 or "#1e1e2e", 0.55)
-                local inactive_fg = blend(base05 or hl_fg("Normal", "#cdd6f4"), "#ffffff", 0.35)
+                local inactive_bg = blend(base00, base01, 0.6)
+                local inactive_fg = blend(base05, "#ffffff", 0.35)
                 local inactive_edge_fg = blend(inactive_fg, accent, 0.35)
 
-                local active_base = base02 or inactive_bg
-                local active_bg = blend(active_base, accent, 0.36)
+                local active_bg = blend(base02, accent, 0.36)
                 local active_fg = accent
+
+                vim.api.nvim_set_hl(0, "MyTabActive", { fg = active_fg, bg = active_bg, bold = true })
+                vim.api.nvim_set_hl(0, "MyTabInactive", { fg = inactive_fg, bg = inactive_bg, bold = false })
+                vim.api.nvim_set_hl(0, "MyTabEdgeActive", { fg = active_bg, bg = "NONE" })
+                vim.api.nvim_set_hl(0, "MyTabEdgeInactive", { fg = inactive_edge_fg, bg = "NONE" })
 
                 for idx, tab in ipairs(tabs) do
                   local is_active = (tab.tabnr == current_tab)
-                  local winid = tab.windows[1]
-                  local bufnr = winid and vim.api.nvim_win_get_buf(winid) or 0
-                  local bufname = vim.api.nvim_buf_get_name(bufnr)
+                  local bufnr = pick_tab_buf(idx, tab, is_active)
+                  local bufname = (bufnr and bufnr > 0) and vim.api.nvim_buf_get_name(bufnr) or ""
                   local name = bufname ~= "" and vim.fn.fnamemodify(bufname, ":t") or "[No Name]"
-
-                  if #name > 26 then
-                    name = name:sub(1, 25) .. "…"
+                  if name == "" then
+                    name = "[No Name]"
                   end
 
-                  local errs = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.ERROR })
-                  local warns = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.WARN })
+                  if vim.fn.strdisplaywidth(name) > 26 then
+                    name = vim.fn.strcharpart(name, 0, 25) .. "…"
+                  end
+
+                  local errs = (bufnr and bufnr > 0)
+                    and #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.ERROR })
+                    or 0
+                  local warns = (bufnr and bufnr > 0)
+                    and #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.WARN })
+                    or 0
+
                   local diag = ""
                   if errs > 0 then diag = diag .. "  " .. errs end
                   if warns > 0 then diag = diag .. "  " .. warns end
 
-                  local is_mod = (bufnr > 0 and vim.bo[bufnr].modified)
+                  local is_mod = (bufnr and bufnr > 0 and vim.bo[bufnr].modified)
                   local state_icon = is_mod and " " or ""
-                  local label = " 󰓩 " .. idx .. " " .. name .. diag .. state_icon .. " "
-
-                  local bg = is_active and active_bg or inactive_bg
-                  local fg = is_active and active_fg or inactive_fg
+                  local label = (" 󰓩 " .. idx .. " " .. name .. diag .. state_icon .. " "):gsub("%%", "%%%%")
 
                   local body_hl = is_active and "MyTabActive" or "MyTabInactive"
                   local edge_hl = is_active and "MyTabEdgeActive" or "MyTabEdgeInactive"
-
-                  vim.api.nvim_set_hl(0, body_hl, { fg = fg, bg = bg, bold = is_active })
-                  if is_active then
-                    vim.api.nvim_set_hl(0, edge_hl, { fg = bg, bg = tabline_bg })
-                  else
-                    vim.api.nvim_set_hl(0, edge_hl, { fg = inactive_edge_fg, bg = tabline_bg })
-                  end
-
                   local left_cap = is_active and "" or ""
                   local right_cap = is_active and "" or ""
 
@@ -699,7 +756,11 @@ in
                   )
                 end
 
-                return table.concat(parts, " 󰇝 ") .. "%T"
+                if #parts == 0 then
+                  return ""
+                end
+
+                return table.concat(parts, " 󰇝 ") .. "%T%*"
               end
             '';
             padding = 0;
