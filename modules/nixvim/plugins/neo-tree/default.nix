@@ -1,15 +1,3 @@
-let
-  openSplit = below: {
-    __raw = ''
-      function(state)
-        local old = vim.o.splitbelow
-        vim.o.splitbelow = ${if below then "true" else "false"}
-        require("neo-tree.sources.common.commands").open_split(state)
-        vim.schedule(function() vim.o.splitbelow = old end)
-      end
-    '';
-  };
-in
 {
   plugins.neo-tree = {
     enable = true;
@@ -83,15 +71,51 @@ in
             command = "toggle_preview";
             config = {
               use_float = true;
-              use_image_nvim = true;
+              # Route image previews through snacks.image instead of image.nvim
+              use_snacks_image = true;
             };
           };
           "<C-h>" = "open_leftabove_vs";
           "<C-l>" = "open_rightbelow_vs";
-          "<C-j>" = openSplit true;
-          "<C-k>" = openSplit false;
+          "<C-j>" = "open_belowright_split";
+          "<C-k>" = "open_aboveleft_split";
+
+          # Block window-moving and resizing mappings inside Neo-tree so the sidebar stays pinned
+          "<A-S-h>" = "none";
+          "<A-S-j>" = "none";
+          "<A-S-k>" = "none";
+          "<A-S-l>" = "none";
+          "<C-A-h>" = "none";
+          "<C-A-j>" = "none";
+          "<C-A-k>" = "none";
+          "<C-A-l>" = "none";
+          "<C-w>H" = "none";
+          "<C-w>J" = "none";
+          "<C-w>K" = "none";
+          "<C-w>L" = "none";
+          "<C-w>r" = "none";
+          "<C-w>R" = "none";
+          "<C-w>x" = "none";
         };
       };
+
+      event_handlers = [
+        {
+          event = "neo_tree_window_after_open";
+          handler.__raw = ''
+            function(args)
+              if args.position == "left" or args.position == "right" then
+                vim.wo[args.winid].winfixwidth = true
+                -- Prevent normal buffers or buffer-cycling keys (<A-f>/<A-d>) from overwriting the sidebar
+                vim.wo[args.winid].winfixbuf = true
+              elseif args.position == "top" or args.position == "bottom" then
+                vim.wo[args.winid].winfixheight = true
+                vim.wo[args.winid].winfixbuf = true
+              end
+            end
+          '';
+        }
+      ];
 
       default_component_configs = {
         indent = {
@@ -220,6 +244,33 @@ in
     };
   };
 
+  autoCmd = [
+    {
+      # Re-anchor Neo-tree to the far-left edge if another window runs <A-S-h> (wincmd H)
+      event = [
+        "WinNew"
+        "WinEnter"
+      ];
+      callback.__raw = ''
+        function()
+          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local buf = vim.api.nvim_win_get_buf(win)
+            if vim.bo[buf].filetype == "neo-tree" and vim.fn.win_screenpos(win)[2] > 1 then
+              local cur = vim.api.nvim_get_current_win()
+              vim.api.nvim_set_current_win(win)
+              vim.cmd("wincmd H")
+              vim.api.nvim_win_set_width(win, 34)
+              if vim.api.nvim_win_is_valid(cur) then
+                vim.api.nvim_set_current_win(cur)
+              end
+              break
+            end
+          end
+        end
+      '';
+    }
+  ];
+
   keymaps = [
     {
       mode = "n";
@@ -233,6 +284,11 @@ in
   ];
 
   plugins.which-key.settings.spec = [
+    {
+      __unkeyed-1 = "<leader>f";
+      group = "Find / Files";
+      icon = "󰈞 ";
+    }
     {
       __unkeyed-1 = "<leader>fe";
       desc = "Toggle Neo-tree";
