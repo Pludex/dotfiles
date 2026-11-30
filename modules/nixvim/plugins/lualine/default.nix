@@ -1,6 +1,13 @@
-{ lib, base, ... }:
+{
+  lib,
+  base,
+  config,
+  ...
+}:
 let
   base16Scheme = base.base16Scheme;
+  navicEnabled = config.plugins.navic.enable or false;
+
   mkStatusBadge =
     {
       icon,
@@ -213,6 +220,51 @@ let
       return vim.o.columns > 100
     end
   '';
+  branchCond = ''
+    function()
+      local head = vim.b.gitsigns_head or vim.g.gitsigns_head
+      if head and head ~= "" then return true end
+      local ok, branch = pcall(vim.fn.system, "git rev-parse --abbrev-ref HEAD 2>/dev/null")
+      return ok and vim.v.shell_error == 0 and vim.trim(branch) ~= ""
+    end
+  '';
+
+  winbarItems =
+    lib.optional navicEnabled {
+      __unkeyed-1 = "navic";
+      color_correction = "dynamic";
+      navic_opts = null;
+    }
+    ++ [
+      {
+        __unkeyed-1.__raw = ''
+          function()
+            local name = vim.fn.expand("%:t")
+            if name == "" then name = "[No Name]" end
+            local icon = ""
+            local ok_devicons, devicons = pcall(require, "nvim-web-devicons")
+            if ok_devicons and name ~= "[No Name]" then
+              local ic = devicons.get_icon(name, vim.fn.expand("%:e"), { default = true })
+              if ic then icon = ic .. " " end
+            end
+            local mod = vim.bo.modified and " " or ""
+            local ro = vim.bo.readonly and " 󰌾" or ""
+            return " " .. icon .. name .. mod .. ro .. " "
+          end
+        '';
+        padding = {
+          left = 1;
+          right = 1;
+        };
+        separator = {
+          left = "";
+          right = "";
+        };
+        color = {
+          bg = "NONE";
+        };
+      }
+    ];
 in
 {
   plugins.lualine = {
@@ -224,8 +276,14 @@ in
         icons_enabled = true;
         globalstatus = true;
 
-        component_separators.__raw = ''{left = "", right = ""}'';
-        section_separators.__raw = ''{left = "", right = ""}'';
+        component_separators = {
+          left = "";
+          right = "";
+        };
+        section_separators = {
+          left = "";
+          right = "";
+        };
 
         disabled_filetypes = {
           statusline = [
@@ -241,18 +299,21 @@ in
             "oil"
             "help"
             "qf"
+            "Trouble"
           ];
         };
 
         refresh = {
-          statusline = 500;
-          winbar = 1000;
+          statusline = 250;
+          tabline = 250;
+          winbar = 500;
         };
       };
 
       extensions = [
         "quickfix"
         "man"
+        "neo-tree"
       ];
 
       sections = {
@@ -262,9 +323,10 @@ in
             icon = "";
             padding = {
               left = 1;
-              right = 0;
+              right = 1;
             };
             separator = {
+              left = "";
               right = "";
             };
           }
@@ -282,14 +344,19 @@ in
                 }
                 local mode = map[vim.fn.mode()] or "normal"
                 local to_hex = function(c)
-                  return type(c) == "number" and string.format("#%06x", c) or c
+                  if type(c) == "number" then
+                    return string.format("#%06x", c)
+                  elseif type(c) == "string" and c:match("^#%x%x%x%x%x%x$") then
+                    return c
+                  end
+                  return nil
                 end
                 local hl = function(name)
                   return vim.api.nvim_get_hl(0, { name = name, link = false })
                 end
 
                 local b_bg = to_hex(hl("lualine_b_" .. mode).bg) or to_hex(hl("lualine_b_normal").bg)
-                local grey = to_hex(hl("Comment").fg) or "#686868"
+                local grey = to_hex(hl("Comment").fg) or "#6c7086"
 
                 return { fg = b_bg, bg = grey }
               end
@@ -308,12 +375,17 @@ in
             };
             separator = "";
           }
-
           {
             __unkeyed-1 = "filename";
             path = 0;
-            file_status = false;
-            newfile_status = false;
+            file_status = true;
+            newfile_status = true;
+            symbols = {
+              modified = " ";
+              readonly = " 󰌾";
+              unnamed = "[No Name]";
+              newfile = " 󰎔";
+            };
             padding = {
               left = 0;
               right = 1;
@@ -326,26 +398,26 @@ in
 
         lualine_c = [
           {
-            __unkeyed-1 = "branch";
-            icon = " ";
-            padding = 1;
-          }
-
-          {
             __unkeyed-1 = "diff";
             symbols = {
-              added = " ";
-              removed = " ";
-              ignored = " ";
-              modified = " ";
-              renamed = " ";
-              untracked = "󰰧 ";
-              conflict = "󰰰 ";
+              added = " ";
+              modified = " ";
+              removed = " ";
             };
           }
         ];
 
         lualine_x = [
+          {
+            __unkeyed-1 = "diagnostics";
+            sources = [ "nvim_diagnostic" ];
+            symbols = {
+              error = " ";
+              warn = " ";
+              info = " ";
+              hint = "󰌵 ";
+            };
+          }
           {
             __unkeyed-1 = "encoding";
             cond.__raw = ''
@@ -354,7 +426,6 @@ in
               end
             '';
           }
-
           {
             __unkeyed-1 = "fileformat";
             cond.__raw = ''
@@ -369,7 +440,7 @@ in
           {
             __unkeyed-1.__raw = ''
               function()
-                return "recording @" .. vim.fn.reg_recording()
+                return "󰑋 @" .. vim.fn.reg_recording()
               end
             '';
             cond.__raw = ''function() return vim.fn.reg_recording() ~= "" end'';
@@ -377,6 +448,31 @@ in
               fg = "#f38ba8";
             };
           }
+
+          [
+            (mkStatusBadge {
+              icon = "";
+              bg = "base0E";
+              fg = "base00";
+              cond = branchCond;
+            })
+            {
+              __unkeyed-1.__raw = ''
+                function()
+                  local head = vim.b.gitsigns_head or vim.g.gitsigns_head
+                  if not head or head == "" then
+                    local ok, branch = pcall(vim.fn.system, "git rev-parse --abbrev-ref HEAD 2>/dev/null")
+                    if ok and vim.v.shell_error == 0 then
+                      head = vim.trim(branch)
+                    end
+                  end
+                  return head or ""
+                end
+              '';
+              cond.__raw = branchCond;
+              padding = 1;
+            }
+          ]
 
           [
             (mkStatusBadge {
@@ -446,6 +542,9 @@ in
               left = 1;
               right = 1;
             };
+            separator = {
+              right = "";
+            };
           }
         ];
 
@@ -453,24 +552,17 @@ in
       };
 
       winbar = {
-        lualine_c = [
-          {
-            __unkeyed-1 = "navic";
-            color_correction = "dynamic";
-            navic_opts = null;
-          }
-        ];
-
+        lualine_c = winbarItems;
         lualine_x = [
           {
             __unkeyed-1 = "filename";
             file_status = true;
-            path = 1;
+            path = 3;
             symbols = {
-              modified = "●";
-              readonly = "󰌾";
-              unnamed = "󰡯";
-              newfile = "󰎔";
+              modified = " ";
+              readonly = " 󰌾";
+              unnamed = "[No Name]";
+              newfile = " 󰎔";
             };
           }
         ];
@@ -539,18 +631,25 @@ in
                   )
                 end
 
+                local base00 = ${builtins.toJSON (if palette ? base00 then "#${palette.base00}" else null)}
                 local base01 = ${builtins.toJSON (if palette ? base01 then "#${palette.base01}" else null)}
                 local base02 = ${builtins.toJSON (if palette ? base02 then "#${palette.base02}" else null)}
                 local base03 = ${builtins.toJSON (if palette ? base03 then "#${palette.base03}" else null)}
+                local base05 = ${builtins.toJSON (if palette ? base05 then "#${palette.base05}" else null)}
                 local accent = ${builtins.toJSON (if palette ? base0D then "#${palette.base0D}" else null)}
                   or hl_bg("lualine_a_normal", "#89b4fa")
 
-                local inactive_base = base01 or hl_bg("CursorLine", "#282828")
-                local inactive_bg = blend(inactive_base, base03 or "#585858", 0.25)
-                local inactive_fg = hl_fg("Normal", "#cdd6f4")
+                local tabline_bg = hl_bg("TabLineFill", "NONE")
+                if tabline_bg == "" then tabline_bg = "NONE" end
+
+                -- Tăng tương phản cho tab không focus: nền tối/đậm hơn, chữ sáng rõ hơn
+                local dark_anchor = base00 or hl_bg("Normal", "#11111b")
+                local inactive_bg = blend(dark_anchor, base01 or "#1e1e2e", 0.55)
+                local inactive_fg = blend(base05 or hl_fg("Normal", "#cdd6f4"), "#ffffff", 0.35)
+                local inactive_edge_fg = blend(inactive_fg, accent, 0.35)
 
                 local active_base = base02 or inactive_bg
-                local active_bg = blend(active_base, accent, 0.32)
+                local active_bg = blend(active_base, accent, 0.36)
                 local active_fg = accent
 
                 for idx, tab in ipairs(tabs) do
@@ -560,19 +659,19 @@ in
                   local bufname = vim.api.nvim_buf_get_name(bufnr)
                   local name = bufname ~= "" and vim.fn.fnamemodify(bufname, ":t") or "[No Name]"
 
-                  if #name > 30 then
-                    name = name:sub(1, 29) .. "…"
+                  if #name > 26 then
+                    name = name:sub(1, 25) .. "…"
                   end
 
                   local errs = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.ERROR })
                   local warns = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.WARN })
                   local diag = ""
-                  if errs > 0 then diag = diag .. " 󰅚 " .. errs end
-                  if warns > 0 then diag = diag .. " 󰀪 " .. warns end
+                  if errs > 0 then diag = diag .. "  " .. errs end
+                  if warns > 0 then diag = diag .. "  " .. warns end
 
                   local is_mod = (bufnr > 0 and vim.bo[bufnr].modified)
-                  local close_or_mod = is_mod and " ●" or " 󰅖"
-                  local label = " " .. idx .. ":" .. name .. diag .. close_or_mod .. " "
+                  local state_icon = is_mod and " " or ""
+                  local label = " 󰓩 " .. idx .. " " .. name .. diag .. state_icon .. " "
 
                   local bg = is_active and active_bg or inactive_bg
                   local fg = is_active and active_fg or inactive_fg
@@ -581,19 +680,26 @@ in
                   local edge_hl = is_active and "MyTabEdgeActive" or "MyTabEdgeInactive"
 
                   vim.api.nvim_set_hl(0, body_hl, { fg = fg, bg = bg, bold = is_active })
-                  vim.api.nvim_set_hl(0, edge_hl, { fg = bg, bg = "NONE" })
+                  if is_active then
+                    vim.api.nvim_set_hl(0, edge_hl, { fg = bg, bg = tabline_bg })
+                  else
+                    vim.api.nvim_set_hl(0, edge_hl, { fg = inactive_edge_fg, bg = tabline_bg })
+                  end
+
+                  local left_cap = is_active and "" or ""
+                  local right_cap = is_active and "" or ""
 
                   local click = "%" .. tab.tabnr .. "T"
                   table.insert(
                     parts,
                     click
-                      .. "%#" .. edge_hl .. "#"
+                      .. "%#" .. edge_hl .. "#" .. left_cap
                       .. "%#" .. body_hl .. "#" .. label
-                      .. "%#" .. edge_hl .. "#"
+                      .. "%#" .. edge_hl .. "#" .. right_cap
                   )
                 end
 
-                return table.concat(parts, " ") .. "%T"
+                return table.concat(parts, " 󰇝 ") .. "%T"
               end
             '';
             padding = 0;
@@ -608,12 +714,12 @@ in
           {
             __unkeyed-1 = "diagnostics";
             sources = [ "nvim_workspace_diagnostic" ];
-            update_in_insert = true;
+            update_in_insert = false;
             symbols = {
-              error = "󰅚 ";
-              warn = "󰀪 ";
-              info = "󰋽 ";
-              hint = "󰌶 ";
+              error = " ";
+              warn = " ";
+              info = " ";
+              hint = "󰌵 ";
             };
           }
         ];
@@ -621,8 +727,67 @@ in
     };
   };
 
-  extraConfigLua = ''
-    vim.api.nvim_set_hl(0, "TabLineFill", { bg = "NONE" })
-    vim.api.nvim_set_hl(0, "lualine_c_normal", { bg = "NONE" })
-  '';
+  highlight = {
+    TabLineFill.bg = "NONE";
+    WinBar.bg = "NONE";
+    WinBarNC.bg = "NONE";
+  };
+
+  autoCmd = [
+    {
+      event = [
+        "ColorScheme"
+        "ModeChanged"
+        "InsertLeave"
+        "CursorMoved"
+        "BufEnter"
+        "WinEnter"
+        "LspAttach"
+      ];
+      callback.__raw = ''
+        function()
+          local function clear_bg(group_name)
+            local hl = vim.api.nvim_get_hl(0, { name = group_name, link = false })
+            vim.api.nvim_set_hl(0, group_name, {
+              fg = hl.fg,
+              sp = hl.sp,
+              bold = hl.bold,
+              italic = hl.italic,
+              underline = hl.underline,
+              bg = "NONE",
+            })
+          end
+
+          clear_bg("WinBar")
+          clear_bg("WinBarNC")
+          clear_bg("TabLineFill")
+
+          for name, _ in pairs(vim.api.nvim_get_hl(0, {})) do
+            if type(name) == "string" and (
+              name:match("^Navic")
+              or name:match("^lualine_c_")
+              or name:match("^lualine_x_")
+            ) then
+              clear_bg(name)
+            end
+          end
+
+          vim.schedule(function()
+            clear_bg("WinBar")
+            clear_bg("WinBarNC")
+            clear_bg("TabLineFill")
+            for name, _ in pairs(vim.api.nvim_get_hl(0, {})) do
+              if type(name) == "string" and (
+                name:match("^Navic")
+                or name:match("^lualine_c_")
+                or name:match("^lualine_x_")
+              ) then
+                clear_bg(name)
+              end
+            end
+          end)
+        end
+      '';
+    }
+  ];
 }
