@@ -18,11 +18,11 @@ let
       0.5
     ];
     size = {
-      width = 0.6;
-      height = 0.6;
+      width = 0.65;
+      height = 0.65;
     };
     zindex = 200;
-    wo.winblend = 12;
+    wo.winblend = 0;
   };
 in
 {
@@ -30,6 +30,7 @@ in
 
   plugins.trouble = {
     enable = true;
+
     settings = {
       focus = true;
       auto_close = true;
@@ -47,48 +48,70 @@ in
         type = "float";
         relative = "editor";
         border = "rounded";
-        title = "Preview";
+        title = " Preview ";
         title_pos = "center";
         position = [
           0
           (-2)
         ];
         size = {
-          width = 0.4;
-          height = 0.35;
+          width = 0.42;
+          height = 0.36;
         };
         zindex = 200;
-        wo.winblend = 12;
+        wo.winblend = 0;
       };
 
       modes = {
         symbols = {
           focus = false;
-          win = floatWin // {
+          win = {
+            type = "float";
+            relative = "editor";
+            border = "rounded";
             position = [
               1
               (-2)
             ];
             size = {
-              width = 0.3;
+              width = 0.32;
               height = 0.85;
             };
+            zindex = 200;
+            wo.winblend = 0;
           };
         };
       };
 
       keys = {
+        "q" = "close";
+        "<esc>" = "close";
         "<cr>" = "jump_close";
         "<2-leftmouse>" = "jump_close";
         "o" = "jump";
+        "p" = "preview";
       };
     };
   };
 
   highlight = {
-    TroubleNormal.bg = "NONE";
-    TroubleNormalNC.bg = "NONE";
-    TroubleIndent.fg = "#45475a";
+    TroubleNormal = {
+      bg = "NONE";
+    };
+    TroubleNormalNC = {
+      bg = "NONE";
+    };
+    TroubleIndent = {
+      fg = "#6c7086";
+      bg = "NONE";
+    };
+    TroublePos = {
+      fg = "#6c7086";
+      bg = "NONE";
+    };
+    TroubleCount = {
+      bg = "NONE";
+    };
   };
 
   keymaps = [
@@ -119,6 +142,49 @@ in
         end
       '';
       options.desc = "Previous Trouble item";
+    }
+  ];
+
+  plugins.which-key.settings.spec = [
+    {
+      __unkeyed-1 = "<leader>x";
+      group = "Diagnostics / Trouble";
+      icon = "󰒡 ";
+    }
+    {
+      __unkeyed-1 = "<leader>xx";
+      desc = "Workspace diagnostics";
+      icon = " ";
+    }
+    {
+      __unkeyed-1 = "<leader>xb";
+      desc = "Buffer diagnostics";
+      icon = "󰈙 ";
+    }
+    {
+      __unkeyed-1 = "<leader>xs";
+      desc = "Symbols";
+      icon = "󰘧 ";
+    }
+    {
+      __unkeyed-1 = "<leader>xr";
+      desc = "LSP references";
+      icon = "󰌹 ";
+    }
+    {
+      __unkeyed-1 = "<leader>xd";
+      desc = "LSP definitions";
+      icon = "󰊕 ";
+    }
+    {
+      __unkeyed-1 = "<leader>xl";
+      desc = "Location list";
+      icon = "󰉍 ";
+    }
+    {
+      __unkeyed-1 = "<leader>xq";
+      desc = "Quickfix list";
+      icon = "󰁨 ";
     }
   ];
 }
