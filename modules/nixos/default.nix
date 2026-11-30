@@ -107,6 +107,13 @@ in
             user = base.username;
             mode = "555";
           };
+
+          "${base.abs.hub}/.Trash-1001" = {
+            user = base.username;
+            group = "hub";
+            mode = "700";
+            type = "d";
+          };
         };
 
         users = {
@@ -119,10 +126,10 @@ in
           };
         };
 
-        systemd.services.systemd-tmpfiles-setup.unitConfig.RequiresMountsFor = [ "/hub" ];
+        systemd.services.systemd-tmpfiles-setup.unitConfig.RequiresMountsFor = [ base.abs.hub ];
 
-        fileSystems."/hub/dotfiles" = {
-          device = "/hub/workspaces/dotfiles";
+        fileSystems.${base.abs.dotfiles-ref} = {
+          device = base.abs.dotfiles;
           fsType = "none";
           options = [
             "bind"
