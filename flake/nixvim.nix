@@ -20,6 +20,122 @@ let
       host = hostOf c;
     };
 
+  launcherModule =
+    { pkgs, ... }:
+    let
+      tomlFormat = pkgs.formats.toml { };
+    in
+    {
+      options = {
+        startupArgs = mkOption {
+          type = types.listOf types.str;
+          default = [ ];
+          description = "Extra arguments passed to nvim on startup (after `--` in neovide).";
+        };
+        guiFonts = mkOption {
+          type = types.listOf types.package;
+          default = [ ];
+          description = "Font packages bundled into the neovide launcher via a private fontconfig.";
+        };
+
+        launcher = {
+          defaultMode = mkOption {
+            type = types.enum [
+              "gui"
+              "tui"
+            ];
+            default = "gui";
+            description = "What the launcher starts when neither --gui nor --tui is given.";
+          };
+
+          env = mkOption {
+            type = types.attrsOf types.str;
+            default = { };
+            description = "Environment variables exported by the launcher in both modes.";
+          };
+
+          neovide = {
+            package = mkOption {
+              type = types.package;
+              default = pkgs.neovide;
+              description = "Neovide package used by the launcher.";
+            };
+            args = mkOption {
+              type = types.listOf types.str;
+              default = [ ];
+              description = "Extra neovide flags (placed before `--`).";
+            };
+            settings = mkOption {
+              type = tomlFormat.type;
+              default = { };
+              description = ''
+                Neovide config.toml contents. When non-empty, the generated file
+                is forced through NEOVIDE_CONFIG.
+              '';
+            };
+          };
+
+          desktop = {
+            enable = mkOption {
+              type = types.bool;
+              default = true;
+              description = "Generate a .desktop entry for the GUI launcher.";
+            };
+            name = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              description = "Desktop entry name, defaults to the profile name.";
+            };
+            genericName = mkOption {
+              type = types.str;
+              default = "Text Editor";
+            };
+            comment = mkOption {
+              type = types.str;
+              default = "Edit text files";
+            };
+            icon = mkOption {
+              type = types.either types.path types.str;
+              default = "neovide";
+              description = "Icon name or path.";
+            };
+            categories = mkOption {
+              type = types.listOf types.str;
+              default = [
+                "Development"
+                "TextEditor"
+              ];
+            };
+            mimeTypes = mkOption {
+              type = types.listOf types.str;
+              default = [
+                "text/plain"
+                "text/markdown"
+              ];
+            };
+            keywords = mkOption {
+              type = types.listOf types.str;
+              default = [
+                "vim"
+                "neovim"
+                "editor"
+              ];
+            };
+            startupWMClass = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              description = "Window class / app id, defaults to the profile name.";
+            };
+            extraConfig = mkOption {
+              type = types.attrsOf types.str;
+              default = { };
+              description = "Extra keys for the [Desktop Entry] section.";
+            };
+          };
+        };
+      };
+    };
+
   mkConfig =
     base: profile: c:
     let
@@ -39,57 +155,103 @@ let
         ++ [
           # Overlays are baked into base.pkgs
           { nixpkgs.pkgs = base.pkgs; }
-          {
-            options.startupArgs = mkOption {
-              type = types.listOf types.str;
-              default = [ ];
-              description = "Extra arguments passed to nvim (and neovide) on startup.";
-            };
-            options.guiFonts = mkOption {
-              type = types.listOf types.package;
-              default = [ ];
-              description = "Font packages bundled into the neovide launcher via a private fontconfig.";
-            };
-          }
+          launcherModule
         ];
     };
 
-  # `<profile>` is the plain terminal nvim, `<profile>-g` starts neovide
-  # with the same config. Both forward "$@", apply `startupArgs` and use
-  # a per-profile data/state dir via NVIM_APPNAME.
+  # `<profile> [files/neovide flags] -- [nvim flags]`
+  # Starts neovide by default, `--tui` runs plain nvim, `--gui` forces neovide.
+  # --tui/--gui are only parsed before `--`, so they never reach nvim.
   mkPackage =
     {
       profile,
       pkgs,
-      nixvimPkg,
-      startupArgs ? [ ],
-      guiFonts ? [ ],
+      nc,
     }:
     let
-      guiName = "${profile}-g";
-      appName = lib.escapeShellArg profile;
-      nvimArgs = lib.escapeShellArgs startupArgs;
-      # neovide forwards everything after `--` to nvim
-      guiArgs = lib.optionalString (startupArgs != [ ]) (lib.escapeShellArgs ([ "--" ] ++ startupArgs));
+      l = nc.launcher;
+      d = l.desktop;
+      orProfile = v: if v == null then profile else v;
 
-      fontsConf = pkgs.makeFontsConf { fontDirectories = guiFonts; };
+      nvimBin = "${nc.build.package}/bin/nvim";
+      neovideBin = lib.getExe l.neovide.package;
+      nvimArgs = lib.escapeShellArgs nc.startupArgs;
+      neovideArgs = lib.escapeShellArgs (
+        l.neovide.args
+        ++ [
+          "--x11-wm-class"
+          (orProfile d.startupWMClass)
+          "--wayland_app_id"
+          (orProfile d.startupWMClass)
+        ]
+      );
 
-      nvim = pkgs.writeShellScript profile ''
-        export NVIM_APPNAME=${appName}
-        exec ${nixvimPkg}/bin/nvim ${nvimArgs} "$@"
-      '';
-      gui = pkgs.writeShellScript guiName ''
-        export NVIM_APPNAME=${appName}
-        export PATH=${nixvimPkg}/bin:$PATH
-        ${lib.optionalString (guiFonts != [ ]) "export FONTCONFIG_FILE=${fontsConf}"}
-        exec ${pkgs.neovide}/bin/neovide "$@" ${guiArgs}
-      '';
+      fontsConf = pkgs.makeFontsConf { fontDirectories = nc.guiFonts; };
+      neovideConfig = (pkgs.formats.toml { }).generate "neovide-config.toml" l.neovide.settings;
+
+      envExports = lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (n: v: "export ${n}=${lib.escapeShellArg v}") l.env
+      );
+      guiSetup = lib.concatStringsSep "\n" (
+        lib.optional (nc.guiFonts != [ ]) "export FONTCONFIG_FILE=${fontsConf}"
+        ++ lib.optional (l.neovide.settings != { }) "export NEOVIDE_CONFIG=${neovideConfig}"
+      );
+
+      launcher = pkgs.writeShellApplication {
+        name = profile;
+        text = ''
+          export NVIM_APPNAME=${lib.escapeShellArg profile}
+          ${envExports}
+
+          mode=${l.defaultMode}
+          pre=()
+          post=()
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --tui) mode=tui ;;
+              --gui) mode=gui ;;
+              --) shift; post=("$@"); break ;;
+              *) pre+=("$1") ;;
+            esac
+            shift
+          done
+
+          if [ "$mode" = gui ] && [ -z "''${DISPLAY:-}" ] && [ -z "''${WAYLAND_DISPLAY:-}" ]; then
+            mode=tui
+          fi
+
+          if [ "$mode" = tui ]; then
+            exec ${nvimBin} ${nvimArgs} "''${pre[@]}" "''${post[@]}"
+          fi
+
+          ${guiSetup}
+          exec ${neovideBin} --neovim-bin ${nvimBin} ${neovideArgs} "''${pre[@]}" -- ${nvimArgs} "''${post[@]}"
+        '';
+      };
+
+      desktopItem = pkgs.makeDesktopItem {
+        name = profile;
+        desktopName = orProfile d.name;
+        inherit (d)
+          genericName
+          comment
+          icon
+          categories
+          mimeTypes
+          keywords
+          extraConfig
+          ;
+        exec = "${launcher}/bin/${profile} %F";
+        startupWMClass = orProfile d.startupWMClass;
+        startupNotify = true;
+        terminal = false;
+      };
     in
-    pkgs.runCommand profile { meta.mainProgram = profile; } ''
-      mkdir -p $out/bin
-      ln -s ${nvim} $out/bin/${profile}
-      ln -s ${gui} $out/bin/${guiName}
-    '';
+    pkgs.symlinkJoin {
+      name = profile;
+      paths = [ launcher ] ++ lib.optional d.enable desktopItem;
+      meta.mainProgram = profile;
+    };
 
   mkNvimPkg =
     { profile, pkgs }:
@@ -112,9 +274,7 @@ let
           mkPackage {
             inherit profile;
             pkgs = final;
-            nixvimPkg = nvimCfg.config.build.package;
-            startupArgs = nvimCfg.config.startupArgs;
-            guiFonts = nvimCfg.config.guiFonts;
+            nc = nvimCfg.config;
           }
         ) nixvimConfigs;
     };
