@@ -4,7 +4,8 @@
       update_in_insert = false;
       severity_sort = true;
       virtual_text = false;
-      virtual_lines = true;
+      # Keep core virtual_lines off so lsp-lines.nvim controls virtual line toggle cleanly
+      virtual_lines = false;
 
       float = {
         border = "rounded";
@@ -15,12 +16,14 @@
       };
 
       signs = {
-        text = {
-          "1" = " ";
-          "2" = " ";
-          "3" = " ";
-          "4" = "󰌵 ";
-        };
+        text.__raw = ''
+          {
+            [vim.diagnostic.severity.ERROR] = " ",
+            [vim.diagnostic.severity.WARN] = " ",
+            [vim.diagnostic.severity.INFO] = " ",
+            [vim.diagnostic.severity.HINT] = "󰌵 ",
+          }
+        '';
       };
     };
   };
@@ -45,7 +48,7 @@
     }
     {
       mode = "n";
-      key = "<leader>df";
+      key = "<leader>cd";
       action.__raw = ''
         function()
           vim.diagnostic.open_float({ scope = "line" })
@@ -60,17 +63,17 @@
 
   plugins.which-key.settings.spec = [
     {
+      __unkeyed-1 = "<leader>u";
+      group = "UI / Toggle";
+      icon = "󰙅 ";
+    }
+    {
       __unkeyed-1 = "<leader>ud";
       desc = "Toggle LSP virtual lines";
       icon = "󰙅 ";
     }
     {
-      __unkeyed-1 = "<leader>d";
-      group = "Delete / Diagnostic";
-      icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>df";
+      __unkeyed-1 = "<leader>cd";
       desc = "Line diagnostic float";
       icon = "󰋽 ";
     }
