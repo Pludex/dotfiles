@@ -64,11 +64,10 @@
     };
   };
 
-  autoCmd = [
-    {
-      event = "VimEnter";
-      command = "Leet";
-      once = true;
-    }
-  ];
+  # autoCmd = [ {
+  #     event = "VimEnter";
+  #     command = "Leet";
+  #     once = true;
+  #   }
+  # ];
 }
