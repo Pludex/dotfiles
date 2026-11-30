@@ -4,7 +4,8 @@
 
     settings = {
       preset = "modern";
-      delay = 300;
+      # Increase delay so the popup waits longer before appearing
+      delay = 500;
       notify = true;
 
       win = {
@@ -73,9 +74,31 @@
           group = "Find / Files";
           icon = " ";
         }
+        {
+          __unkeyed-1 = "<leader>?";
+          desc = "Show all keymaps";
+          icon = "󰋖 ";
+        }
       ];
     };
   };
+
+  keymaps = [
+    {
+      mode = "n";
+      key = "<leader>?";
+      action.__raw = ''
+        function()
+          -- Show both buffer-local and global mappings in the which-key popup
+          require("which-key").show({ global = true })
+        end
+      '';
+      options = {
+        silent = true;
+        desc = "Show all keymaps";
+      };
+    }
+  ];
 
   highlight = {
     WhichKeyNormal.bg = "NONE";
