@@ -1,10 +1,10 @@
 {
   plugins.lspkind = {
     enable = true;
-    mode = "symbol_text";
-    preset = "codicons";
 
     settings = {
+      mode = "symbol_text";
+      preset = "codicons";
       maxwidth = 50;
       ellipsis_char = "...";
 
