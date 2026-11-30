@@ -136,7 +136,7 @@ in
     completion = "blink-cmp";
     file-explorer = "neo-tree";
     picker = "telescope";
-    notifier = "snacks-notifier";
+    notifier = "noice";
     dashboard = "snacks-dashboard";
     image = "snacks-image";
     snippets = "luasnip";
