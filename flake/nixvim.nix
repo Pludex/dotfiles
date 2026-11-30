@@ -172,19 +172,13 @@ let
       l = nc.launcher;
       d = l.desktop;
       orProfile = v: if v == null then profile else v;
+      wmClass = orProfile d.startupWMClass;
 
       nvimBin = "${nc.build.package}/bin/nvim";
-      neovideBin = lib.getExe l.neovide.package;
+      # nixpkgs' neovide is a wrapper without meta.mainProgram, the binary is plain `neovide`
+      neovideBin = lib.getExe' l.neovide.package "neovide";
       nvimArgs = lib.escapeShellArgs nc.startupArgs;
-      neovideArgs = lib.escapeShellArgs (
-        l.neovide.args
-        ++ [
-          "--x11-wm-class"
-          (orProfile d.startupWMClass)
-          "--wayland_app_id"
-          (orProfile d.startupWMClass)
-        ]
-      );
+      neovideArgs = lib.escapeShellArgs l.neovide.args;
 
       fontsConf = pkgs.makeFontsConf { fontDirectories = nc.guiFonts; };
       neovideConfig = (pkgs.formats.toml { }).generate "neovide-config.toml" l.neovide.settings;
@@ -192,8 +186,16 @@ let
       envExports = lib.concatStringsSep "\n" (
         lib.mapAttrsToList (n: v: "export ${n}=${lib.escapeShellArg v}") l.env
       );
+
+      # neovide may look up `nvim` on PATH, so expose the nixvim one both ways
       guiSetup = lib.concatStringsSep "\n" (
-        lib.optional (nc.guiFonts != [ ]) "export FONTCONFIG_FILE=${fontsConf}"
+        [
+          "export NEOVIM_BIN=${lib.escapeShellArg nvimBin}"
+          "export PATH=${nc.build.package}/bin:$PATH"
+          "export NEOVIDE_APP_ID=${lib.escapeShellArg wmClass}"
+          "export NEOVIDE_WM_CLASS=${lib.escapeShellArg wmClass}"
+        ]
+        ++ lib.optional (nc.guiFonts != [ ]) "export FONTCONFIG_FILE=${fontsConf}"
         ++ lib.optional (l.neovide.settings != { }) "export NEOVIDE_CONFIG=${neovideConfig}"
       );
 
@@ -242,7 +244,7 @@ let
           extraConfig
           ;
         exec = "${launcher}/bin/${profile} %F";
-        startupWMClass = orProfile d.startupWMClass;
+        startupWMClass = wmClass;
         startupNotify = true;
         terminal = false;
       };
