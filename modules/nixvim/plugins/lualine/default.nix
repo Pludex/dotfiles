@@ -320,7 +320,7 @@ in
         lualine_a = [
           {
             __unkeyed-1 = "mode";
-            icon = "";
+            icon = "";
             padding = {
               left = 1;
               right = 1;
@@ -451,7 +451,7 @@ in
 
           [
             (mkStatusBadge {
-              icon = "";
+              icon = " ";
               bg = "base0E";
               fg = "base00";
               cond = branchCond;
