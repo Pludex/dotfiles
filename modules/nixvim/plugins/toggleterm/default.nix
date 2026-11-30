@@ -91,4 +91,16 @@
       }
     ];
   };
+
+  keymaps = [
+    {
+      mode = "t";
+      key = "<Esc>";
+      action = "<C-\\><C-n>";
+      options = {
+        silent = true;
+        desc = "Exit terminal insert mode to normal mode";
+      };
+    }
+  ];
 }
