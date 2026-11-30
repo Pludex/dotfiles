@@ -1,14 +1,14 @@
 { lib, ... }:
 let
   tabKeys = [
-    "q"
-    "w"
-    "e"
-    "r"
     "1"
     "2"
     "3"
     "4"
+    "5"
+    "6"
+    "7"
+    "8"
   ];
 
   winNums = [
@@ -46,53 +46,125 @@ let
 in
 {
   keymaps = [
+    # Copy to system clipboard
     {
       mode = "v";
       key = "<C-c>";
-      action = "<CMD>lua vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('\"+y', true, false, true), 'n', false)<CR>";
+      action = ''"+y'';
       options = {
         silent = true;
         desc = "Copy selection to system clipboard";
       };
     }
+    {
+      mode = "n";
+      key = "<C-c>";
+      action = ''"+yy'';
+      options = {
+        silent = true;
+        desc = "Copy current line to system clipboard";
+      };
+    }
+    {
+      mode = "i";
+      key = "<C-c>";
+      action = ''<C-o>"+yy'';
+      options = {
+        silent = true;
+        desc = "Copy current line to system clipboard in insert mode";
+      };
+    }
+    {
+      mode = "c";
+      key = "<C-c>";
+      action.__raw = ''
+        function()
+          -- Copy current cmdline text directly since visual selection does not exist in cmdline
+          vim.fn.setreg("+", vim.fn.getcmdline())
+        end
+      '';
+      options = {
+        silent = true;
+        desc = "Copy command line to system clipboard";
+      };
+    }
 
+    # Cut to system clipboard
+    {
+      mode = "v";
+      key = "<C-x>";
+      action = ''"+d'';
+      options = {
+        silent = true;
+        desc = "Cut selection to system clipboard";
+      };
+    }
+    {
+      mode = "n";
+      key = "<C-x>";
+      action = ''"+dd'';
+      options = {
+        silent = true;
+        desc = "Cut current line to system clipboard";
+      };
+    }
+    {
+      mode = "i";
+      key = "<C-x>";
+      action = ''<C-o>"+dd'';
+      options = {
+        silent = true;
+        desc = "Cut current line to system clipboard in insert mode";
+      };
+    }
+
+    # Paste from system clipboard across all modes
     {
       mode = "n";
       key = "<C-v>";
-      action = "<CMD>put +<CR>";
+      action = ''"+p'';
       options = {
         silent = true;
         desc = "Paste from system clipboard";
       };
     }
-
-    {
-      mode = "i";
-      key = "<C-v>";
-      action = "<CMD>lua vim.api.nvim_put({vim.fn.getreg('+')}, 'c', true, true)<CR>";
-      options = {
-        silent = true;
-        desc = "Paste from system clipboard in insert mode";
-      };
-    }
-
     {
       mode = "v";
       key = "<C-v>";
-      action = "<CMD>lua vim.api.nvim_feedkeys('d', 'x', false); vim.api.nvim_put({vim.fn.getreg('+')}, 'c', true, true)<CR>";
+      # Black-hole delete before pasting so replaced text does not overwrite unnamed register
+      action = ''"_d"+P'';
       options = {
         silent = true;
         desc = "Paste and replace selection";
       };
     }
-
     {
-      mode = "v";
-      key = "<C-x>";
-      action = "<CMD>lua vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('\"+d', true, false, true), 'n', false)<CR>";
+      mode = "i";
+      key = "<C-v>";
+      # <C-r><C-o>+ inserts literally without auto-indenting or triggering abbreviations
+      action = "<C-r><C-o>+";
       options = {
         silent = true;
-        desc = "Cut selection to system clipboard";
+        desc = "Paste from system clipboard in insert mode";
+      };
+    }
+    {
+      mode = "c";
+      key = "<C-v>";
+      # Works natively in standard cmdline, search (/), and noice.nvim cmdline_popup
+      action = "<C-r>+";
+      options = {
+        desc = "Paste from system clipboard in command mode";
+      };
+    }
+    {
+      mode = "t";
+      key = "<C-v>";
+      # Exit terminal-job mode briefly to put register '+' into the PTY
+      action = ''<C-\><C-n>"+pi'';
+      options = {
+        silent = true;
+        desc = "Paste from system clipboard in terminal mode";
       };
     }
 
@@ -144,7 +216,7 @@ in
 
     {
       mode = "n";
-      key = "<A-z>";
+      key = "<A-e>";
       action = "<CMD>undo<CR>";
       options = {
         silent = true;
@@ -154,7 +226,7 @@ in
 
     {
       mode = "n";
-      key = "<A-x>";
+      key = "<A-r>";
       action = "<CMD>redo<CR>";
       options = {
         silent = true;
