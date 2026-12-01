@@ -23,34 +23,15 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v16
 
-      - name: Setup Cachix
+      - name: Setup Cachix (pull only)
         uses: cachix/cachix-action@v15
         with:
           name: pludex
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          extraPullNames: nixvim-pludex
+          skipPush: true
 
-      - name: Build packages missing from cache
-        run: |
-          SYSTEM=$(nix eval --raw --impure --expr 'builtins.currentSystem')
-
-          mapfile -t NAMES < <(nix eval --json ".#ciPackages.$SYSTEM" --apply builtins.attrNames | jq -r '.[]')
-
-          TARGETS=()
-          for name in "${NAMES[@]}"; do
-            attr=".#ciPackages.$SYSTEM.\"$name\""
-            out=$(nix eval --raw "$attr.outPath")
-            # Only asks the binary cache for narinfo, downloads nothing
-            if nix path-info --store https://pludex.cachix.org "$out" >/dev/null 2>&1; then
-              echo "cached, skip: $name"
-            else
-              echo "needs build: $name"
-              TARGETS+=("$attr")
-            fi
-          done
-
-          if [ "${#TARGETS[@]}" -eq 0 ]; then
-            echo "Everything is already in cache."
-            exit 0
-          fi
-
-          nix build "${TARGETS[@]}" --print-build-logs --accept-flake-config --keep-going --no-link
+      - name: Build packages missing from cache and push per cache
+        run: nix run --accept-flake-config .#ci-build
+        env:
+          # must match pureBase.age.ci.privateKeyEnv
+          CI_AGE_KEY: ${{ secrets.CI_AGE_KEY }}

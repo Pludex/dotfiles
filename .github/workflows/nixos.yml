@@ -22,12 +22,13 @@ jobs:
             experimental-features = nix-command flakes
             accept-flake-config = true
 
-      # Setup Cachix to pull pre-built packages from workflow 1 and push system closures
       - name: Setup Cachix
         uses: cachix/cachix-action@v15
         with:
           name: pludex
+          extraPullNames: nixvim-pludex
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          pushFilter: "(nixvim|vimplugin)"
 
       - name: Build NixOS System Configuration
         run: |
