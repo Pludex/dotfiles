@@ -2602,11 +2602,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795448263,
-        "narHash": "sha256-OWYq3oUSWEPk+svqDFz2Tbeh7ixyHN+pU3TRdMfsffI=",
+        "lastModified": 1796101074,
+        "narHash": "sha256-/kPgxC1tP34jjXfqOPIcVb84xQIPU1L2rO6qAywjqmA=",
         "owner": "VN-Linux-Family",
         "repo": "zalo-for-linux",
-        "rev": "76e46e2e61baf157a20600c7ac0449673bb30849",
+        "rev": "2ca4c12c7154ae31098d49834df51cd540b29016",
         "type": "github"
       },
       "original": {
