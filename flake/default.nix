@@ -6,6 +6,7 @@
       result = inputs.flake-parts.lib.mkFlake { inherit inputs; } {
         imports = [
           ./base.nix
+          ./ci.nix
           ./nixos.nix
           ./home.nix
           ./host.nix
