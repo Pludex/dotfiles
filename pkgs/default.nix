@@ -10,13 +10,12 @@
     patchy-cnb.path = ./patchy-cnb;
     schemes.path = ./schemes;
     soundcloud.path = ./soundcloud;
-    vimPlugins.treesitter-kanata.path = ./treesitter-kanata;
+    "vimPlugins.treesitter-kanata".path = ./treesitter-kanata;
     vaultwarden-sync.path = ./vaultwarden-sync;
     vivaldi-sync.path = ./vivaldi-sync;
     volume-control.path = ./volume-control;
     warp.path = ./warp;
     wps.path = ./wps;
-    omniroute-clients.path = ./omniroute-clients;
     soundcloud-desktop.path = ./soundcloud-desktop;
 
     icons.path = ./icons.nix;

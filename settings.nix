@@ -7,8 +7,9 @@ let
   base = config.base.pure;
 in
 {
+  # ── Pure configuration (no pkgs dependency) ───────────────
   base.pure = {
-    # ── Identity ────────────────────────────────────────────
+    # User & system identity
     name = "Pludex";
     username = "pludex";
     uid = 1001;
@@ -21,19 +22,33 @@ in
 
     groups = {
       users-host.gid = 1002;
+      coding.gid = 1200;
       data.gid = 1201;
       hub.gid = 3000;
       secrets.gid = 3001;
-      coding.gid = 1200;
     };
-    group = name: base.groups.${name};
 
-    # ── Secrets / keys ──────────────────────────────────────
+    # Locale & repository metadata
+    repoGh = "https://github.com/Pludex/dotfiles";
+    timeZone = "Asia/Ho_Chi_Minh";
+    locale = "en_US.UTF-8";
+
+    ignores = [
+      ".direnv/"
+    ];
+
+    # Secrets, keys & binary caches
     age = {
       publicKey = "age1mwp4mujj0cq40sc4yn33el4lxaap86wlrxzhyf73h7ecsm0gx5yqas8pf0";
       # privateKeyPath = "${config.paths.abs.home}/.config/sops/age/keys.txt";
       privateKeyPath = "${config.paths.abs.secrets}/dotfiles.age-key.txt";
       defaultFile = "${config.paths.secretsEnc}/main.enc.yaml";
+
+      ci = {
+        publicKey = "age1m077twwycmrey02um3n9pu3qd0ngpg8z8k9jv5y78cpdr485c37sfpayj4";
+        privateKeyEnv = "CI_AGE_KEY";
+        defaultFile = "${config.paths.secretsEnc}/ci.enc.yaml";
+      };
     };
 
     ssh = {
@@ -41,19 +56,23 @@ in
       privateKeyPath = "${config.paths.abs.home}/.ssh/id_ed25519";
     };
 
-    # ── Repo / locale ───────────────────────────────────────
-    repoGh = "https://github.com/Pludex/dotfiles";
-    timeZone = "Asia/Ho_Chi_Minh";
-    locale = "en_US.UTF-8";
+    cachix = {
+      main = {
+        name = "pludex";
+        publicKeys = [
+          "pludex.cachix.org-1:CHPuiCwe8ATtUbq20FRCTt9mCuo5ieTwqSLcpODkL/Q="
+        ];
+      };
 
-    # ── Helpers ─────────────────────────────────────────────
-    inherit (config.paths) abs;
-    app = name: base.apps.${name} or (throw "app: '${name}' is not defined");
+      nixvim = {
+        name = "nixvim-pludex";
+        publicKeys = [
+          "nixvim-pludex.cachix.org-1:J3eXLKSlnee3m/2fdEu8mcUU1ldZbfBk0f82TpzZf24="
+        ];
+      };
+    };
 
-    ignores = [
-      ".direnv/"
-    ];
-
+    # Media players & browser profiles
     players = {
       music = "soundcloud_desktop";
       musicIcon = " ";
@@ -62,18 +81,25 @@ in
     };
 
     vivaldi = {
-      profiles.work = {
-        nameDir = "Default";
-      };
-
-      profiles.society = {
-        nameDir = "Profile 1";
+      profiles = {
+        work = {
+          nameDir = "Default";
+        };
+        society = {
+          nameDir = "Profile 1";
+        };
       };
     };
+
+    # Helpers
+    inherit (config.paths) abs;
+    group = name: base.groups.${name};
+    app = name: base.apps.${name} or (throw "app: '${name}' is not defined");
   };
 
+  # ── Paths (repo sources & host filesystem paths) ──────────
   paths = {
-    # ── Top-level dirs ──────────────────────────────────────
+    # Repository directories
     flake = inputs.self;
     secretsEnc = ./secrets;
     desktops = ./desktops;
@@ -110,22 +136,22 @@ in
       languages = ./nixvim/languages;
     };
 
-    # ── Absolute paths on the machine ───────────────────────
+    # Absolute machine paths
     abs = rec {
       home = "/home/${base.username}";
+      hub = "/hub";
+      workspaces = "${hub}/workspaces";
+      secrets = "${hub}/secrets";
+      dotfiles-ref = "${hub}/dotfiles";
+
       dotfiles = "${workspaces}/dotfiles";
       emacs = "${dotfiles}/emacs";
       dotfilesBot = "${workspaces}/dotfiles-bot";
       # secretsEnc = "${config.paths.abs.dotfilesBot}/secrets";
-
-      hub = "/hub";
-      dotfiles-ref = "${hub}/dotfiles";
-      workspaces = "${hub}/workspaces";
-      secrets = "${hub}/secrets";
     };
   };
 
-  # Needs pkgs everywhere
+  # ── Pkgs-dependent tools & environment ───────────────────
   base.withPkgs = [
     (
       pkgs:
@@ -160,30 +186,27 @@ in
     )
   ];
 
-  # Names, sizes and flags are pkgs-free and also land in pureBase
+  # ── Mixed appearance, theme & color schemes ───────────────
   base.mixed = [
     (pkgs: rec {
+      # Typography & cursor/icon themes
       fonts = {
         serif = {
           package = pkgs.noto-fonts;
           name = "Noto Serif";
         };
-
         sansSerif = {
           package = pkgs.nerd-fonts.ubuntu-sans;
           name = "UbuntuSans NF";
         };
-
         monospace = {
           package = pkgs.nerd-fonts.jetbrains-mono;
           name = "JetBrainsMono Nerd Font";
         };
-
         emoji = {
           package = pkgs.noto-fonts-color-emoji;
           name = "Noto Color Emoji";
         };
-
         sizes = {
           terminal = 9;
         };
@@ -195,6 +218,13 @@ in
         light = "Papirus-Light";
       };
 
+      cursor = {
+        package = pkgs.bibata-cursors;
+        name = "Bibata-Original-Classic";
+        size = 22;
+      };
+
+      # Compositor opacity & blur settings
       opacity = {
         terminal = 0.5;
         applications = 0.9;
@@ -213,16 +243,11 @@ in
         vibrancy_darkness = 0.0;
       };
 
-      cursor = {
-        package = pkgs.bibata-cursors;
-        name = "Bibata-Original-Classic";
-        size = 22;
-      };
-
+      # Active scheme & theme definitions
       base16Scheme = theme "carbonfox";
       polarity = base16Scheme.variant;
-
       theme = name: themes.${name};
+
       themes = {
         carbonfox = {
           name = "carbonfox";
@@ -371,11 +396,11 @@ in
     })
   ];
 
+  # ── Module specialArgs ────────────────────────────────────
   base.specialArgs = [
     {
       inherit inputs;
     }
-
     (pkgs: {
       sPkgs = pkgs.stable;
       stablePkgs = pkgs.stable;

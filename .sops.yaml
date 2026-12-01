@@ -1,9 +1,16 @@
 keys:
   - &main age1mwp4mujj0cq40sc4yn33el4lxaap86wlrxzhyf73h7ecsm0gx5yqas8pf0
   - &hermes age158va6e0syfx3cm2rwj7un2yu7p8zwqnxdqtedk5tkwk3g7nuxflspzs0em
+  - &ci age1m077twwycmrey02um3n9pu3qd0ngpg8z8k9jv5y78cpdr485c37sfpayj4
 
 creation_rules:
-  - path_regex: data/hermes\.enc\.yaml$
+  - path_regex: secrets/ci\.enc\.yaml$
+    key_groups:
+      - age:
+          - *main
+          - *ci
+
+  - path_regex: secrets/hermes\.enc\.yaml$
     key_groups:
       - age:
           - *main
