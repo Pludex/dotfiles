@@ -72,6 +72,23 @@ in
       };
     };
 
+    binary-cache = {
+      "https://nix-community.cachix.org" =
+        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=";
+      "https://pludex.cachix.org" = "pludex.cachix.org-1:CHPuiCwe8ATtUbq20FRCTt9mCuo5ieTwqSLcpODkL/Q=";
+      "https://nixvim-pludex.cachix.org" =
+        "nixvim-pludex.cachix.org-1:J3eXLKSlnee3m/2fdEu8mcUU1ldZbfBk0f82TpzZf24=";
+      "https://hyprland.cachix.org" =
+        "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=";
+      "https://niri-epireyn.cachix.org" =
+        "niri-epireyn.cachix.org-1:tlVyFN7CtsDT+ZcLPS+ekFWeT1X6X4OqvWqbBMyIzFA=";
+      "https://walker.cachix.org" = "walker.cachix.org-1:fG8q+uAaMqhsMxWjwvk0IMb4mFPFLqHjuvfwQxE4oJM=";
+      "https://walker-git.cachix.org" =
+        "walker-git.cachix.org-1:vmC0ocfPWh0S/vRAQGtChuiZBTAe4wiKDeyyXM0/7pM=";
+      "https://doom-emacs-unstraightened.cachix.org" =
+        "doom-emacs-unstraightened.cachix.org-1:O5oOlRPnmQEvVaFyuMTmthCEooHbrg54WgSLR07tmg4=";
+    };
+
     # Media players & browser profiles
     players = {
       music = "soundcloud_desktop";

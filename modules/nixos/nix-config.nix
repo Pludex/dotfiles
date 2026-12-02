@@ -7,13 +7,21 @@
 let
   inherit (meta) isContainer;
   dotfiles = base.abs.dotfiles-ref;
+  binaryCaches = base.binary-cache;
 in
 {
   config = lib.mkMerge [
     {
       nix = {
         settings = {
+          experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
           accept-flake-config = true;
+
+          extra-substituters = builtins.attrNames binaryCaches;
+          extra-trusted-public-keys = builtins.attrValues binaryCaches;
         };
 
         registry.nixpkgs.to = lib.mkForce {
