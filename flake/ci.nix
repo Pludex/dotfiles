@@ -10,6 +10,16 @@ let
   settings = config.ciSettings;
   age = config.pureBase.age;
   cachixCfg = config.pureBase.cachix;
+  binaryCaches = config.pureBase.binary-cache;
+
+  cacheOptionFlags = [
+    "--option"
+    "extra-substituters"
+    (lib.concatStringsSep " " (builtins.attrNames binaryCaches))
+    "--option"
+    "extra-trusted-public-keys"
+    (lib.concatStringsSep " " (builtins.attrValues binaryCaches))
+  ];
 
   tokenEnv = id: "CACHIX_AUTH_TOKEN_" + lib.toUpper (lib.replaceStrings [ "-" ] [ "_" ] id);
 
@@ -44,13 +54,13 @@ in
   options.ciSettings = {
     check.commands = mkOption {
       type = types.listOf types.str;
-      default = [ "nix flake check --no-build --keep-going" ];
+      default = [ "nix flake check --no-build --keep-going --accept-flake-config" ];
       description = "Shell commands run by `ci-check`, in order.";
     };
 
     build.nixFlags = mkOption {
       type = types.listOf types.str;
-      default = [ "--accept-flake-config" ];
+      default = cacheOptionFlags ++ [ "--accept-flake-config" ];
       description = "Extra flags passed to the `nix eval` and `nix build` calls made by `ci-build`.";
     };
   };
