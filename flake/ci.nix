@@ -120,240 +120,284 @@ in
             pkgs.curl
             pkgs.coreutils
           ];
-          text =
-            if groups == { } then
-              "echo 'nothing to build'"
-            else
-              ''
-                # shellcheck disable=SC2016,SC2254
-                manifest=${manifest}
-                system=${lib.escapeShellArg system}
-                nix_flags=(${lib.escapeShellArgs settings.build.nixFlags})
-                push_mode=''${CI_PUSH:-auto}
-                dry_run=0
-                filters=()
+          text = ''
+            # shellcheck disable=SC2016,SC2254
+            manifest=${manifest}
+            system=${lib.escapeShellArg system}
+            nix_flags=(${lib.escapeShellArgs settings.build.nixFlags})
+            push_mode=''${CI_PUSH:-auto}
+            dry_run=0
+            filters=()
 
-                ${matchesFn}
+            ${matchesFn}
 
-                ${cacheBanner "ci-build"}
+            ${cacheBanner "ci-build"}
 
-                for arg in "$@"; do
-                  case $arg in
-                    --dry-run) dry_run=1 ;;
-                    --push) push_mode=1 ;;
-                    --no-push) push_mode=0 ;;
-                    -h | --help)
-                      echo "usage: ci-build [--dry-run] [--push | --no-push] [name-glob...]"
-                      echo "env: CI_PUSH=auto|1|0 (auto: push unless pull_request, skip if no token)"
-                      exit 0
-                      ;;
-                    -*)
-                      echo "unknown option: $arg" >&2
-                      exit 2
-                      ;;
-                    *) filters+=("$arg") ;;
-                  esac
-                done
+            for arg in "$@"; do
+              case $arg in
+                --dry-run) dry_run=1 ;;
+                --push) push_mode=1 ;;
+                --no-push) push_mode=0 ;;
+                -h | --help)
+                  echo "usage: ci-build [--dry-run] [--push | --no-push] [name-glob...]"
+                  echo "env: CI_PUSH=auto|1|0 (auto: push unless pull_request, skip if no token)"
+                  echo "builds all ciPackages; only packages in a cache group are pushed"
+                  exit 0
+                  ;;
+                -*)
+                  echo "unknown option: $arg" >&2
+                  exit 2
+                  ;;
+                *) filters+=("$arg") ;;
+              esac
+            done
 
-                case $push_mode in
-                  auto)
-                    if [ "''${GITHUB_EVENT_NAME:-}" = pull_request ]; then
-                      push_mode=0
-                    else
-                      push_mode=try
-                    fi
-                    ;;
-                  1) push_mode=require ;;
-                  0) ;;
-                  *)
-                    echo "invalid push mode: $push_mode" >&2
-                    exit 2
-                    ;;
-                esac
-
-                echo "[ci-build] system=$system push_mode=$push_mode dry_run=$dry_run filters=''${filters[*]:-*}" >&2
-
-                if [ "$push_mode" != 0 ]; then
-                  if [ -n "''${${ciAge.privateKeyEnv}:-}" ]; then
-                    export SOPS_AGE_KEY="''${${ciAge.privateKeyEnv}}"
-                  elif [ -f ${lib.escapeShellArg age.privateKeyPath} ]; then
-                    export SOPS_AGE_KEY_FILE=${lib.escapeShellArg age.privateKeyPath}
-                  fi
+            case $push_mode in
+              auto)
+                if [ "''${GITHUB_EVENT_NAME:-}" = pull_request ]; then
+                  push_mode=0
+                else
+                  push_mode=try
                 fi
+                ;;
+              1) push_mode=require ;;
+              0) ;;
+              *)
+                echo "invalid push mode: $push_mode" >&2
+                exit 2
+                ;;
+            esac
 
-                group_start() {
-                  if [ -n "''${GITHUB_ACTIONS:-}" ]; then
-                    echo "::group::$1"
-                  else
-                    echo "==> $1"
-                  fi
-                }
+            echo "[ci-build] system=$system push_mode=$push_mode dry_run=$dry_run filters=''${filters[*]:-*}" >&2
 
-                group_end() {
-                  if [ -n "''${GITHUB_ACTIONS:-}" ]; then
-                    echo "::endgroup::"
-                  fi
-                }
+            if [ "$push_mode" != 0 ]; then
+              if [ -n "''${${ciAge.privateKeyEnv}:-}" ]; then
+                export SOPS_AGE_KEY="''${${ciAge.privateKeyEnv}}"
+              elif [ -f ${lib.escapeShellArg age.privateKeyPath} ]; then
+                export SOPS_AGE_KEY_FILE=${lib.escapeShellArg age.privateKeyPath}
+              fi
+            fi
 
-                get_token() {
-                  local token
-                  token=$(printenv "$2" || true)
-                  if [ -z "$token" ]; then
-                    token=$(sops decrypt --extract "[\"cachix\"][\"$1\"]" ${lib.escapeShellArg (toString ciAge.defaultFile)} 2>/dev/null || true)
-                  fi
-                  printf '%s' "$token"
-                }
+            group_start() {
+              if [ -n "''${GITHUB_ACTIONS:-}" ]; then
+                echo "::group::$1"
+              else
+                echo "==> $1"
+              fi
+            }
 
-                is_cached() {
-                  local base=$1 token=$2 path hash code
-                  local auth=()
-                  shift 2
-                  if [ -n "$token" ]; then
-                    auth=(-H "Authorization: Bearer $token")
-                  fi
-                  for path in "$@"; do
-                    hash=$(basename "$path")
-                    hash=''${hash%%-*}
-                    code=$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 2 "''${auth[@]}" "$base/$hash.narinfo" || true)
-                    if [ "$code" != 200 ]; then
-                      return 1
-                    fi
-                  done
-                  return 0
-                }
+            group_end() {
+              if [ -n "''${GITHUB_ACTIONS:-}" ]; then
+                echo "::endgroup::"
+              fi
+            }
 
-                paths_of() {
-                  jq -r --arg a "$1" '.[$a][]' <<<"$outs"
-                }
+            get_token() {
+              local token
+              token=$(printenv "$2" || true)
+              if [ -z "$token" ]; then
+                token=$(sops decrypt --extract "[\"cachix\"][\"$1\"]" ${lib.escapeShellArg (toString ciAge.defaultFile)} 2>/dev/null || true)
+              fi
+              printf '%s' "$token"
+            }
 
-                print_summary() {
-                  local item
-                  echo
-                  echo "cached: ''${#cached_list[@]}, pushed: ''${#pushed_list[@]}, built only: ''${#built_list[@]}, failed: ''${#failed_list[@]}"
-                  if [ -n "''${GITHUB_STEP_SUMMARY:-}" ]; then
-                    {
-                      echo "### ci-build"
-                      echo "| result | package |"
-                      echo "| --- | --- |"
-                      for item in "''${cached_list[@]}"; do echo "| cached | $item |"; done
-                      for item in "''${pushed_list[@]}"; do echo "| built and pushed | $item |"; done
-                      for item in "''${built_list[@]}"; do echo "| built, not pushed | $item |"; done
-                      for item in "''${failed_list[@]}"; do echo "| FAILED | $item |"; done
-                    } >> "$GITHUB_STEP_SUMMARY"
-                  fi
-                }
+            is_cached() {
+              local base=$1 token=$2 path hash code
+              local auth=()
+              shift 2
+              if [ -n "$token" ]; then
+                auth=(-H "Authorization: Bearer $token")
+              fi
+              for path in "$@"; do
+                hash=$(basename "$path")
+                hash=''${hash%%-*}
+                code=$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 2 "''${auth[@]}" "$base/$hash.narinfo" || true)
+                if [ "$code" != 200 ]; then
+                  return 1
+                fi
+              done
+              return 0
+            }
 
-                cached_list=()
-                pushed_list=()
-                built_list=()
-                failed_list=()
+            paths_of() {
+              jq -r --arg a "$1" '.[$a][]' <<<"$outs"
+            }
 
-                outs=$(nix eval "''${nix_flags[@]}" --json ".#ciPackages.$system" \
-                  --apply 'ps: builtins.mapAttrs (_: p: map (o: (builtins.getAttr o p).outPath) p.outputs) ps')
+            print_summary() {
+              local item
+              echo
+              echo "cached: ''${#cached_list[@]}, pushed: ''${#pushed_list[@]}, built only: ''${#built_list[@]}, failed: ''${#failed_list[@]}"
+              if [ -n "''${GITHUB_STEP_SUMMARY:-}" ]; then
+                {
+                  echo "### ci-build"
+                  echo "| result | package |"
+                  echo "| --- | --- |"
+                  for item in "''${cached_list[@]}"; do echo "| cached | $item |"; done
+                  for item in "''${pushed_list[@]}"; do echo "| built and pushed | $item |"; done
+                  for item in "''${built_list[@]}"; do echo "| built, not pushed | $item |"; done
+                  for item in "''${failed_list[@]}"; do echo "| FAILED | $item |"; done
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+            }
 
-                mapfile -t ids < <(jq -r 'keys[]' "$manifest")
-                for id in "''${ids[@]}"; do
-                  cache=$(jq -r --arg id "$id" '.[$id].name' "$manifest")
-                  token_var=$(jq -r --arg id "$id" '.[$id].tokenEnv' "$manifest")
-                  mapfile -t pkg_names < <(jq -r --arg id "$id" '.[$id].packages[]' "$manifest")
-                  base="https://$cache.cachix.org"
+            cached_list=()
+            pushed_list=()
+            built_list=()
+            failed_list=()
 
-                  token=""
-                  if [ "$push_mode" != 0 ]; then
-                    token=$(get_token "$id" "$token_var")
-                  fi
-                  token_state=missing
-                  if [ -n "$token" ]; then
-                    token_state=set
-                  fi
-                  echo "[ci-build] cache $cache: base=$base token=$token_state packages=''${#pkg_names[@]}" >&2
+            outs=$(nix eval "''${nix_flags[@]}" --json ".#ciPackages.$system" \
+              --apply 'ps: builtins.mapAttrs (_: p: map (o: (builtins.getAttr o p).outPath) p.outputs) ps')
 
-                  if [ "$push_mode" = require ] && [ -z "$token" ]; then
-                    echo "missing cachix token for '$id'" >&2
-                    failed_list+=("cache:$id")
-                    continue
-                  fi
-                  if [ "$push_mode" = try ] && [ -z "$token" ]; then
-                    echo "::warning::no cachix token for '$id', packages will be built but not pushed"
-                  fi
-                  if [ -n "$token" ] && [ -n "''${GITHUB_ACTIONS:-}" ]; then
-                    echo "::add-mask::$token"
-                  fi
+            mapfile -t all_keys < <(jq -r 'keys[]' <<<"$outs")
+            echo "[ci-build] ciPackages outputs: ''${#all_keys[@]}" >&2
 
-                  todo=()
-                  for name in "''${pkg_names[@]}"; do
-                    if ! matches "$name"; then
-                      continue
-                    fi
-                    mapfile -t paths < <(paths_of "myPkgs-''${name//./-}")
-                    if is_cached "$base" "$token" "''${paths[@]}"; then
-                      cached_list+=("$name")
-                    else
-                      todo+=("$name")
-                    fi
-                  done
+            mapfile -t grouped_keys < <(jq -r '.[].packages[] | "myPkgs-" + gsub("[.]"; "-")' "$manifest")
+            declare -A covered=()
+            for key in "''${grouped_keys[@]}"; do
+              covered[$key]=1
+            done
 
-                  echo "[ci-build] cache $cache: ''${#todo[@]} to build" >&2
+            mapfile -t ids < <(jq -r 'keys[]' "$manifest")
+            for id in "''${ids[@]}"; do
+              cache=$(jq -r --arg id "$id" '.[$id].name' "$manifest")
+              token_var=$(jq -r --arg id "$id" '.[$id].tokenEnv' "$manifest")
+              mapfile -t pkg_names < <(jq -r --arg id "$id" '.[$id].packages[]' "$manifest")
+              base="https://$cache.cachix.org"
 
-                  if (( ''${#todo[@]} == 0 )); then
-                    continue
-                  fi
+              token=""
+              if [ "$push_mode" != 0 ]; then
+                token=$(get_token "$id" "$token_var")
+              fi
+              token_state=missing
+              if [ -n "$token" ]; then
+                token_state=set
+              fi
+              echo "[ci-build] cache $cache: base=$base token=$token_state packages=''${#pkg_names[@]}" >&2
 
-                  if (( dry_run )); then
-                    echo "would build for $cache: ''${todo[*]}"
-                    continue
-                  fi
+              if [ "$push_mode" = require ] && [ -z "$token" ]; then
+                echo "missing cachix token for '$id'" >&2
+                failed_list+=("cache:$id")
+                continue
+              fi
+              if [ "$push_mode" = try ] && [ -z "$token" ]; then
+                echo "::warning::no cachix token for '$id', packages will be built but not pushed"
+              fi
+              if [ -n "$token" ] && [ -n "''${GITHUB_ACTIONS:-}" ]; then
+                echo "::add-mask::$token"
+              fi
 
-                  installables=()
-                  for name in "''${todo[@]}"; do
-                    installables+=(".#ciPackages.$system.myPkgs-''${name//./-}")
-                  done
+              todo=()
+              for name in "''${pkg_names[@]}"; do
+                if ! matches "$name"; then
+                  continue
+                fi
+                mapfile -t paths < <(paths_of "myPkgs-''${name//./-}")
+                if is_cached "$base" "$token" "''${paths[@]}"; then
+                  cached_list+=("$name")
+                else
+                  todo+=("$name")
+                fi
+              done
 
-                  group_start "build for $cache"
-                  nix build "''${nix_flags[@]}" --keep-going --no-link --print-build-logs "''${installables[@]}" || true
-                  group_end
+              echo "[ci-build] cache $cache: ''${#todo[@]} to build" >&2
 
-                  group_built=()
-                  push_paths=()
-                  for name in "''${todo[@]}"; do
-                    mapfile -t paths < <(paths_of "myPkgs-''${name//./-}")
-                    ok=1
-                    for p in "''${paths[@]}"; do
-                      if [ ! -e "$p" ]; then
-                        ok=0
-                      fi
-                    done
-                    if (( ok )); then
-                      group_built+=("$name")
-                      push_paths+=("''${paths[@]}")
-                    else
-                      failed_list+=("$name")
-                    fi
-                  done
+              if (( ''${#todo[@]} == 0 )); then
+                continue
+              fi
 
-                  if (( ''${#push_paths[@]} == 0 )); then
-                    continue
-                  fi
+              if (( dry_run )); then
+                echo "would build for $cache: ''${todo[*]}"
+                continue
+              fi
 
-                  if [ -z "$token" ]; then
-                    built_list+=("''${group_built[@]}")
-                  else
-                    group_start "push to $cache"
-                    if printf '%s\n' "''${push_paths[@]}" | CACHIX_AUTH_TOKEN="$token" cachix push "$cache"; then
-                      pushed_list+=("''${group_built[@]}")
-                    else
-                      failed_list+=("push:$cache")
-                    fi
-                    group_end
+              installables=()
+              for name in "''${todo[@]}"; do
+                installables+=(".#ciPackages.$system.myPkgs-''${name//./-}")
+              done
+
+              group_start "build for $cache"
+              nix build "''${nix_flags[@]}" --keep-going --no-link --print-build-logs "''${installables[@]}" || true
+              group_end
+
+              group_built=()
+              push_paths=()
+              for name in "''${todo[@]}"; do
+                mapfile -t paths < <(paths_of "myPkgs-''${name//./-}")
+                ok=1
+                for p in "''${paths[@]}"; do
+                  if [ ! -e "$p" ]; then
+                    ok=0
                   fi
                 done
-
-                print_summary
-                if (( ''${#failed_list[@]} > 0 )); then
-                  printf 'failed: %s\n' "''${failed_list[@]}" >&2
-                  exit 1
+                if (( ok )); then
+                  group_built+=("$name")
+                  push_paths+=("''${paths[@]}")
+                else
+                  failed_list+=("$name")
                 fi
-              '';
+              done
+
+              if (( ''${#push_paths[@]} == 0 )); then
+                continue
+              fi
+
+              if [ -z "$token" ]; then
+                built_list+=("''${group_built[@]}")
+              else
+                group_start "push to $cache"
+                if printf '%s\n' "''${push_paths[@]}" | CACHIX_AUTH_TOKEN="$token" cachix push "$cache"; then
+                  pushed_list+=("''${group_built[@]}")
+                else
+                  failed_list+=("push:$cache")
+                fi
+                group_end
+              fi
+            done
+
+            ungrouped=()
+            for key in "''${all_keys[@]}"; do
+              if [ -z "''${covered[$key]:-}" ] && matches "$key"; then
+                ungrouped+=("$key")
+              fi
+            done
+
+            if (( ''${#ungrouped[@]} > 0 )); then
+              echo "[ci-build] ungrouped (not pushed): ''${#ungrouped[@]}" >&2
+              if (( dry_run )); then
+                echo "would build without push: ''${ungrouped[*]}"
+              else
+                installables=()
+                for key in "''${ungrouped[@]}"; do
+                  installables+=(".#ciPackages.$system.$key")
+                done
+
+                group_start "build ungrouped"
+                nix build "''${nix_flags[@]}" --keep-going --no-link --print-build-logs "''${installables[@]}" || true
+                group_end
+
+                for key in "''${ungrouped[@]}"; do
+                  mapfile -t paths < <(paths_of "$key")
+                  ok=1
+                  for p in "''${paths[@]}"; do
+                    if [ ! -e "$p" ]; then
+                      ok=0
+                    fi
+                  done
+                  if (( ok )); then
+                    built_list+=("$key")
+                  else
+                    failed_list+=("$key")
+                  fi
+                done
+              fi
+            fi
+
+            print_summary
+            if (( ''${#failed_list[@]} > 0 )); then
+              printf 'failed: %s\n' "''${failed_list[@]}" >&2
+              exit 1
+            fi
+          '';
         };
 
         update = pkgs.writeShellApplication {
