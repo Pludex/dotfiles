@@ -12,14 +12,25 @@ let
   cachixCfg = config.pureBase.cachix;
   binaryCaches = config.pureBase.binary-cache;
 
+  cacheSubstituters = lib.concatStringsSep " " (builtins.attrNames binaryCaches);
+  cacheKeys = lib.concatStringsSep " " (builtins.attrValues binaryCaches);
+
   cacheOptionFlags = [
     "--option"
     "extra-substituters"
-    (lib.concatStringsSep " " (builtins.attrNames binaryCaches))
+    cacheSubstituters
     "--option"
     "extra-trusted-public-keys"
-    (lib.concatStringsSep " " (builtins.attrValues binaryCaches))
+    cacheKeys
   ];
+
+  cacheFlagsStr = lib.escapeShellArgs cacheOptionFlags;
+
+  cacheBanner = name: ''
+    printf '[${name}] extra-substituters: %s\n' ${lib.escapeShellArg cacheSubstituters} >&2
+    printf '[${name}] extra-trusted-public-keys: %s\n' ${lib.escapeShellArg cacheKeys} >&2
+    printf '[${name}] nix: %s\n' "$(nix --version)" >&2
+  '';
 
   tokenEnv = id: "CACHIX_AUTH_TOKEN_" + lib.toUpper (lib.replaceStrings [ "-" ] [ "_" ] id);
 
@@ -54,7 +65,7 @@ in
   options.ciSettings = {
     check.commands = mkOption {
       type = types.listOf types.str;
-      default = [ "nix flake check --no-build --keep-going --accept-flake-config" ];
+      default = [ "nix flake check --no-build --keep-going --accept-flake-config ${cacheFlagsStr}" ];
       description = "Shell commands run by `ci-check`, in order.";
     };
 
@@ -88,7 +99,7 @@ in
         check = pkgs.writeShellApplication {
           name = "ci-check";
           runtimeInputs = [ pkgs.nix ];
-          text = lib.concatStringsSep "\n" settings.check.commands;
+          text = lib.concatStringsSep "\n" ([ (cacheBanner "ci-check") ] ++ settings.check.commands);
         };
 
         list = pkgs.writeShellApplication {
@@ -124,6 +135,8 @@ in
 
                 ${matchesFn}
 
+                ${cacheBanner "ci-build"}
+
                 for arg in "$@"; do
                   case $arg in
                     --dry-run) dry_run=1 ;;
@@ -157,6 +170,8 @@ in
                     exit 2
                     ;;
                 esac
+
+                echo "[ci-build] system=$system push_mode=$push_mode dry_run=$dry_run filters=''${filters[*]:-*}" >&2
 
                 if [ "$push_mode" != 0 ]; then
                   if [ -n "''${${ciAge.privateKeyEnv}:-}" ]; then
@@ -247,6 +262,12 @@ in
                   if [ "$push_mode" != 0 ]; then
                     token=$(get_token "$id" "$token_var")
                   fi
+                  token_state=missing
+                  if [ -n "$token" ]; then
+                    token_state=set
+                  fi
+                  echo "[ci-build] cache $cache: base=$base token=$token_state packages=''${#pkg_names[@]}" >&2
+
                   if [ "$push_mode" = require ] && [ -z "$token" ]; then
                     echo "missing cachix token for '$id'" >&2
                     failed_list+=("cache:$id")
@@ -271,6 +292,8 @@ in
                       todo+=("$name")
                     fi
                   done
+
+                  echo "[ci-build] cache $cache: ''${#todo[@]} to build" >&2
 
                   if (( ''${#todo[@]} == 0 )); then
                     continue
@@ -359,10 +382,13 @@ in
               esac
             done
 
+            ${cacheBanner "ci-update"}
+            echo "[ci-update] lock=$lock filters=''${filters[*]:-*}" >&2
+
             ${lib.optionalString (config.myPkgsUpdateScripts != { }) matchesFn}
 
             if (( lock )) && (( ''${#filters[@]} == 0 )); then
-              nix flake update
+              nix flake update ${cacheFlagsStr}
             fi
 
             failed=()
