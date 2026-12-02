@@ -17,6 +17,7 @@
     warp.path = ./warp;
     wps.path = ./wps;
     soundcloud-desktop.path = ./soundcloud-desktop;
+    nix.path = ./nix;
 
     icons.path = ./icons.nix;
     openleetcode.path = ./openleetcode.nix;

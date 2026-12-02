@@ -17,6 +17,7 @@
           file
           sops
           grc
+          myPkgs.nix
         ];
       };
 
