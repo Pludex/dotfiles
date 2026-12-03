@@ -67,7 +67,7 @@ in
     check.commands = mkOption {
       type = types.listOf types.str;
       default = [
-        "nix flake check --no-build --keep-going --accept-flake-config ${cacheFlagsStr}"
+        "nix flake check --keep-going --accept-flake-config ${cacheFlagsStr}"
       ];
       description = "Shell commands run by `ci-check` after the prebuild step, in order.";
     };
