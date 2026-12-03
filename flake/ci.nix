@@ -67,9 +67,9 @@ in
     check.commands = mkOption {
       type = types.listOf types.str;
       default = [
-        "nix flake check --no-build --keep-going --accept-flake-config --option allow-import-from-derivation true ${cacheFlagsStr}"
+        "nix flake check --no-build --keep-going --accept-flake-config ${cacheFlagsStr}"
       ];
-      description = "Shell commands run by `ci-check`, in order.";
+      description = "Shell commands run by `ci-check` after the prebuild step, in order.";
     };
 
     build.nixFlags = mkOption {
@@ -102,7 +102,14 @@ in
         check = pkgs.writeShellApplication {
           name = "ci-check";
           runtimeInputs = [ pkgs.nix ];
-          text = lib.concatStringsSep "\n" ([ (cacheBanner "ci-check") ] ++ settings.check.commands);
+          text = lib.concatStringsSep "\n" (
+            [
+              (cacheBanner "ci-check")
+              # flake check runs with --no-build, but evaluation reads assets (IFD), so realise it first
+              "nix build --no-link --print-build-logs ${cacheFlagsStr} .#ciPackages.${system}.myPkgs-assets"
+            ]
+            ++ settings.check.commands
+          );
         };
 
         list = pkgs.writeShellApplication {
