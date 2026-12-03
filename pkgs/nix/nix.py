@@ -19,12 +19,16 @@ NOM = CFG["nom"]
 NH = CFG["nh"]
 DOTFILES = CFG["dotfiles"]
 DOTFILES_REF = CFG["dotfiles_ref"]
-# Extra args appended to `nh clean` when the user gives no --keep/--keep-since.
 CLEAN_DEFAULTS = CFG.get("clean_defaults", [])
 
-# Nix flags that consume the following argument(s), so those values are not read as installables.
+NIX_SETTINGS = [("warn-dirty", "false")]
+if CFG["substituters"]:
+    NIX_SETTINGS.append(("extra-substituters", " ".join(CFG["substituters"])))
+if CFG["trusted_keys"]:
+    NIX_SETTINGS.append(("extra-trusted-public-keys", " ".join(CFG["trusted_keys"])))
+NIX_OPTS = [x for name, value in NIX_SETTINGS for x in ("--option", name, value)]
+
 VALUE_FLAGS = {
-    # generic nix
     "-o": 1, "--out-link": 1, "-I": 1, "--store": 1, "--eval-store": 1,
     "--inputs-from": 1, "--update-input": 1, "--reference-lock-file": 1,
     "--profile": 1, "-j": 1, "--max-jobs": 1, "--cores": 1,
@@ -35,17 +39,13 @@ VALUE_FLAGS = {
     "--extra-experimental-features": 1, "--substituters": 1,
     "--extra-substituters": 1, "--extra-trusted-public-keys": 1,
     "--include": 1, "--to": 1, "--from": 1, "--bundler": 1,
-    # file / expression selection
     "-f": 1, "--file": 1, "-A": 1, "--attr": 1, "--expr": 1, "--apply": 1,
-    # nixos-install / nh
     "-H": 1, "--hostname": 1, "-s": 1, "--specialisation": 1,
     "--target-host": 1, "--build-host": 1, "--root": 1,
 }
 
-# When one of these is present, positionals are attribute paths, not installables.
 FILE_FLAGS = {"-f", "--file", "--expr", "-A", "--attr"}
 
-# nix subcommands whose positional arguments are installables.
 INSTALLABLE_SUBS = {"eval", "path-info", "log", "copy", "why-depends",
                     "print-dev-env", "bundle"}
 
@@ -78,21 +78,26 @@ def die(msg, code=1):
     sys.exit(code)
 
 
-def build_env():
-    env = os.environ.copy()
-    lines = [env.get("NIX_CONFIG", ""), "warn-dirty = false"]
-    if CFG["substituters"]:
-        lines.append("extra-substituters = " + " ".join(CFG["substituters"]))
-    if CFG["trusted_keys"]:
-        lines.append("extra-trusted-public-keys = " + " ".join(CFG["trusted_keys"]))
+def nix(*args):
+    return [NIX, *NIX_OPTS, *args]
+
+
+def base_env():
+    return os.environ.copy()
+
+
+def config_env():
+    # nh and nixos-install spawn nix internally and expose no option flag for it,
+    # so the settings can only reach them through NIX_CONFIG.
+    env = base_env()
+    lines = [env.get("NIX_CONFIG", "")] + [f"{name} = {value}" for name, value in NIX_SETTINGS]
     env["NIX_CONFIG"] = "\n".join(x for x in lines if x)
     return env
 
 
 def nh_env():
-    env = build_env()
+    env = config_env()
     env["PATH"] = os.path.dirname(NOM) + os.pathsep + env.get("PATH", "")
-    # nh calls nix through PATH, which may resolve back to this wrapper; skip nom in that nested call.
     env["NIXW_NO_NOM"] = "1"
     return env
 
@@ -122,7 +127,6 @@ def confirm(opts):
 
 
 def parse_wrapper_flags(argv):
-    """Split wrapper flags from nix args. Everything after a bare '--' is passed through untouched."""
     k = argv.index("--") if "--" in argv else len(argv)
     own, tail = argv[:k], argv[k:]
     opts = Opts(
@@ -175,7 +179,6 @@ def finish_resolved(items, opts):
 
 
 def rewrite_installables(rest, opts, first_only=False):
-    """Resolve every positional as an installable (bare names become nixpkgs#name)."""
     pos = positional_indices(rest)
     if first_only:
         pos = pos[:1]
@@ -185,7 +188,6 @@ def rewrite_installables(rest, opts, first_only=False):
 
 
 def rewrite_dotfiles_only(rest, allow_write):
-    """Only touch arguments explicitly prefixed with dotfiles#, leave everything else alone."""
     for i in positional_indices(rest):
         if rest[i].startswith("dotfiles#") or rest[i] == "dotfiles":
             rest[i] = resolve(rest[i], allow_write)
@@ -199,12 +201,11 @@ def rewrite_args(rest, opts):
 
 
 def lock_args(opts):
-    # dotfiles-ref is read-only: without --allow-write, never rewrite flake.lock.
     return [] if opts.allow_write else ["--no-write-lock-file"]
 
 
 def run_with_nom(cmd, opts, nix_cmd=True):
-    env = build_env()
+    env = base_env()
     if DRY_RUN or not opts.use_nom or os.environ.get("NIXW_NO_NOM") or not sys.stderr.isatty():
         return run_cmd(cmd, env)
 
@@ -244,9 +245,9 @@ def run_with_nom(cmd, opts, nix_cmd=True):
 
 def cmd_build(rest, opts):
     rewrite_args(rest, opts)
-    cmd = [NIX, "build", *lock_args(opts), *rest]
+    cmd = nix("build", *lock_args(opts), *rest)
     if "--json" in rest:
-        return run_cmd(cmd, build_env())
+        return run_cmd(cmd, base_env())
     return run_with_nom(cmd, opts)
 
 
@@ -258,50 +259,46 @@ def cmd_shell(rest, opts):
         prog = rest[k + 1:]
         rest = rest[:k] + (["-c", *prog] if prog else [])
     if installables:
-        # Realize through nom first so the build log is readable; nix shell reuses the store paths.
-        rc = run_with_nom([NIX, "build", "--no-link", *lock_args(opts), *installables], opts)
+        rc = run_with_nom(nix("build", "--no-link", *lock_args(opts), *installables), opts)
         if rc:
             return rc
-    exec_cmd([NIX, "shell", *lock_args(opts), *rest], build_env())
+    exec_cmd(nix("shell", *lock_args(opts), *rest), base_env())
 
 
 def cmd_exec(sub, rest, opts):
-    # run and develop are interactive, so their output is not piped through nom.
     rewrite_installables(rest, opts, first_only=True)
-    exec_cmd([NIX, sub, *lock_args(opts), *rest], build_env())
+    exec_cmd(nix(sub, *lock_args(opts), *rest), base_env())
 
 
 def cmd_profile(rest, opts):
     if not rest or rest[0] not in ("install", "add"):
-        exec_cmd([NIX, "profile", *rest], build_env())
+        exec_cmd(nix("profile", *rest), base_env())
     sub, args = rest[0], rest[1:]
     rewrite_args(args, opts)
-    exec_cmd([NIX, "profile", sub, *lock_args(opts), *args], build_env())
+    exec_cmd(nix("profile", sub, *lock_args(opts), *args), base_env())
 
 
 def cmd_installables(sub, rest, opts):
     rewrite_args(rest, opts)
-    exec_cmd([NIX, sub, *lock_args(opts), *rest], build_env())
+    exec_cmd(nix(sub, *lock_args(opts), *rest), base_env())
 
 
 def cmd_flake(rest, opts):
     if not rest:
-        exec_cmd([NIX, "flake"], build_env())
+        exec_cmd(nix("flake"), base_env())
     sub, args = rest[0], rest[1:]
     if sub in FLAKE_LOCK_SUBS:
-        # These rewrite flake.lock in the current directory and the args are input names, not refs.
         if not opts.allow_write:
             die(f"'nix flake {sub}' sẽ ghi flake.lock ở thư mục hiện tại. "
                 "Thêm --allow-write nếu đúng ý bạn.")
     else:
         rewrite_dotfiles_only(args, opts.allow_write)
-    exec_cmd([NIX, "flake", sub, *args], build_env())
+    exec_cmd(nix("flake", sub, *args), base_env())
 
 
 def cmd_passthrough(sub, rest, opts):
-    # Unknown subcommands: only dotfiles# refs are rewritten, nothing else is guessed.
     rewrite_dotfiles_only(rest, opts.allow_write)
-    exec_cmd([NIX, sub, *rest], build_env())
+    exec_cmd(nix(sub, *rest), base_env())
 
 
 def cmd_install(rest, opts):
@@ -354,16 +351,15 @@ def split_nh_globals(args):
 
 
 def show_closure_diff(kind, host, opts):
-    """Build the new system closure and print what changes against the running one."""
     attr_set = "nixosConfigurations" if kind == "os" else "darwinConfigurations"
     attr = f"{DOTFILES}#{attr_set}.{host}.config.system.build.toplevel"
-    env = build_env()
-    proc = subprocess.run([NIX, "build", "--no-link", "--print-out-paths", attr],
-                          env=env, text=True, stdout=subprocess.PIPE)
+    proc = subprocess.run(nix("build", "--no-link", "--print-out-paths", attr),
+                          env=base_env(), text=True, stdout=subprocess.PIPE)
     if proc.returncode != 0:
         die("build thất bại, không hiển thị được diff", proc.returncode)
     new_path = proc.stdout.strip().splitlines()[-1]
-    subprocess.call([NIX, "store", "diff-closures", "/run/current-system", new_path], env=env)
+    subprocess.call(nix("store", "diff-closures", "/run/current-system", new_path),
+                    env=base_env())
 
 
 def cmd_nh(kind, rest, opts):
@@ -404,10 +400,6 @@ def cmd_clean(rest, _opts):
     exec_cmd([NH, "clean", *args], nh_env())
 
 
-def cmd_flake_help_guard(rest, opts):
-    return cmd_flake(rest, opts)
-
-
 HANDLERS = {
     "os": partial(cmd_nh, "os"),
     "home": partial(cmd_nh, "home"),
@@ -429,10 +421,10 @@ def main(argv):
     DRY_RUN = opts.show_cmd
 
     if not args:
-        exec_cmd([NIX], build_env())
+        exec_cmd(nix(), base_env())
     head, rest = args[0], args[1:]
     if head.startswith("-"):
-        exec_cmd([NIX, *args], build_env())
+        exec_cmd(nix(*args), base_env())
 
     handler = HANDLERS.get(head)
     if handler is None:
