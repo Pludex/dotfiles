@@ -41,6 +41,7 @@ let
         return 0
       fi
       for pattern in "''${filters[@]}"; do
+        # shellcheck disable=SC2254
         case $candidate in
           $pattern) return 0 ;;
         esac
@@ -268,9 +269,9 @@ in
               if [ "$push_mode" != 0 ]; then
                 token=$(get_token "$id" "$token_var")
               fi
-              token_state=missing
+              token_state="missing"
               if [ -n "$token" ]; then
-                token_state=set
+                token_state="set"
               fi
               echo "[ci-build] cache $cache: base=$base token=$token_state packages=''${#pkg_names[@]}" >&2
 
