@@ -20,9 +20,27 @@
       ];
       floating_window_use_plenary = 0;
       use_neovim_remote = 1;
-      use_custom_config_file_path = 0;
+      use_custom_config_file_path = 1;
     };
   };
+
+  autoCmd = [
+    {
+      event = [ "FileType" ];
+      pattern = [ "lazygit" ];
+      callback.__raw = ''
+        function(ev)
+          -- Override global terminal <Esc> mapping so lazygit handles <Esc> directly
+          vim.keymap.set("t", "<Esc>", "<Esc>", {
+            buffer = ev.buf,
+            noremap = true,
+            silent = true,
+            desc = "Pass Esc to LazyGit",
+          })
+        end
+      '';
+    }
+  ];
 
   keymaps = [
     {
