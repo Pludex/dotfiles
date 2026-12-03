@@ -26,7 +26,18 @@
         showListFooter = true;
         animateExplosion = true;
         spinner = {
-          frames = [ "⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏" ];
+          frames = [
+            "⠋"
+            "⠙"
+            "⠹"
+            "⠸"
+            "⠼"
+            "⠴"
+            "⠦"
+            "⠧"
+            "⠇"
+            "⠏"
+          ];
           rate = 80;
         };
         timeFormat = "02 Jan 06";
