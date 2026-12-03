@@ -32,7 +32,7 @@
           "cava"
           "delta"
           "direnv"
-          "emacs"
+          # "emacs"
           "eza"
           "fd"
           "fish"
