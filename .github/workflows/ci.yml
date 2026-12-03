@@ -42,9 +42,12 @@ jobs:
           CI_AGE_KEY: ${{ secrets.CI_AGE_KEY }}
 
       - name: Build NixOS system
+        env:
+          CI_AGE_KEY: ${{ secrets.CI_AGE_KEY }}
+          CACHIX_AUTH_TOKEN_MAIN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           if nix eval .#nixosConfigurations.ci --apply 'x: true' >/dev/null 2>&1; then
-            nix build .#nixosConfigurations.ci.config.system.build.toplevel --print-build-logs
+            nix run .#ci-nixos-build
           else
             echo "Skipping: nixosConfigurations.ci not found"
           fi

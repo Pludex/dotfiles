@@ -57,7 +57,7 @@ in
       option = mkOption {
         type = types.attrsOf types.package;
         default = { };
-        description = "CI scripts (`check`, `build`, `update`, `list`), also exposed as `apps.ci-*`.";
+        description = "CI scripts (`check`, `build`, `nixos-build`, `update`, `list`), also exposed as `apps.ci-*`.";
       };
       file = ./ci.nix;
     })
@@ -77,6 +77,27 @@ in
       default = cacheOptionFlags ++ [ "--accept-flake-config" ];
       description = "Extra flags passed to the `nix eval` and `nix build` calls made by `ci-build`.";
     };
+
+    nixosBuild = {
+      defaultConfig = mkOption {
+        type = types.str;
+        default = "ci";
+        description = "Name of `nixosConfigurations.<name>` built by `ci-nixos-build` when no `--config` is given.";
+      };
+
+      nixFlags = mkOption {
+        type = types.listOf types.str;
+        default = cacheOptionFlags ++ [ "--accept-flake-config" ];
+        description = "Extra flags passed to the `nix build` call made by `ci-nixos-build`.";
+      };
+
+      cachix = mkOption {
+        type = types.nullOr types.str;
+        default = "main";
+        example = "main";
+        description = "Id of an entry in `pureBase.cachix` that `ci-nixos-build` pushes the built system to. null disables pushing.";
+      };
+    };
   };
 
   config.perSystem =
@@ -86,6 +107,10 @@ in
       system = pkgs.stdenv.hostPlatform.system;
       groups = config.myPkgsCiGroups;
       ciAge = age.ci;
+
+      nixosCacheId = if settings.nixosBuild.cachix == null then "" else settings.nixosBuild.cachix;
+      nixosCacheName = if nixosCacheId == "" then "" else cachixCfg.${nixosCacheId}.name;
+      nixosTokenVar = if nixosCacheId == "" then "" else tokenEnv nixosCacheId;
 
       manifest = pkgs.writeText "ci-build-manifest.json" (
         builtins.toJSON (
@@ -410,6 +435,142 @@ in
               printf 'failed: %s\n' "''${failed_list[@]}" >&2
               exit 1
             fi
+          '';
+        };
+
+        nixos-build = pkgs.writeShellApplication {
+          name = "ci-nixos-build";
+          runtimeInputs = [
+            pkgs.nix
+            pkgs.cachix
+            pkgs.sops
+            pkgs.curl
+            pkgs.coreutils
+          ];
+          text = ''
+            config_name=${lib.escapeShellArg settings.nixosBuild.defaultConfig}
+            nix_flags=(${lib.escapeShellArgs settings.nixosBuild.nixFlags})
+            cache_id=${lib.escapeShellArg nixosCacheId}
+            cache_name=${lib.escapeShellArg nixosCacheName}
+            token_var=${lib.escapeShellArg nixosTokenVar}
+            push_mode=''${CI_PUSH:-auto}
+            dry_run=0
+
+            while [ $# -gt 0 ]; do
+              case $1 in
+                -c | --config)
+                  if [ $# -lt 2 ]; then
+                    echo "missing value for $1" >&2
+                    exit 2
+                  fi
+                  config_name=$2
+                  shift 2
+                  ;;
+                --dry-run)
+                  dry_run=1
+                  shift
+                  ;;
+                --push)
+                  push_mode=1
+                  shift
+                  ;;
+                --no-push)
+                  push_mode=0
+                  shift
+                  ;;
+                -h | --help)
+                  echo "usage: ci-nixos-build [--config NAME] [--dry-run] [--push | --no-push]"
+                  echo "builds nixosConfigurations.NAME (default: ${settings.nixosBuild.defaultConfig})"
+                  echo "env: CI_PUSH=auto|1|0 (auto: push unless pull_request, skip if no token)"
+                  exit 0
+                  ;;
+                *)
+                  echo "unknown argument: $1" >&2
+                  exit 2
+                  ;;
+              esac
+            done
+
+            case $push_mode in
+              auto)
+                if [ "''${GITHUB_EVENT_NAME:-}" = pull_request ]; then
+                  push_mode=0
+                else
+                  push_mode=try
+                fi
+                ;;
+              1) push_mode=require ;;
+              0) ;;
+              *)
+                echo "invalid push mode: $push_mode" >&2
+                exit 2
+                ;;
+            esac
+
+            if [ -z "$cache_name" ] && [ "$push_mode" = require ]; then
+              echo "no cachix cache configured (ciSettings.nixosBuild.cachix), cannot push" >&2
+              exit 2
+            fi
+            if [ -z "$cache_name" ]; then
+              push_mode=0
+            fi
+
+            installable=".#nixosConfigurations.\"$config_name\".config.system.build.toplevel"
+
+            ${cacheBanner "ci-nixos-build"}
+            echo "[ci-nixos-build] config=$config_name installable=$installable push_mode=$push_mode dry_run=$dry_run" >&2
+
+            token=""
+            if [ "$push_mode" != 0 ]; then
+              if [ -n "''${${ciAge.privateKeyEnv}:-}" ]; then
+                export SOPS_AGE_KEY="''${${ciAge.privateKeyEnv}}"
+              elif [ -f ${lib.escapeShellArg age.privateKeyPath} ]; then
+                export SOPS_AGE_KEY_FILE=${lib.escapeShellArg age.privateKeyPath}
+              fi
+
+              token=$(printenv "$token_var" || true)
+              if [ -z "$token" ]; then
+                token=$(sops decrypt --extract "[\"cachix\"][\"$cache_id\"]" ${lib.escapeShellArg (toString ciAge.defaultFile)} 2>/dev/null || true)
+              fi
+            fi
+
+            token_state="missing"
+            if [ -n "$token" ]; then
+              token_state="set"
+            fi
+            echo "[ci-nixos-build] cache $cache_name: base=https://$cache_name.cachix.org token=$token_state" >&2
+
+            if [ "$push_mode" = require ] && [ -z "$token" ]; then
+              echo "missing cachix token for '$cache_id'" >&2
+              exit 1
+            fi
+            if [ "$push_mode" = try ] && [ -z "$token" ]; then
+              echo "::warning::no cachix token for '$cache_id', system will be built but not pushed"
+              push_mode=0
+            fi
+            if [ -n "$token" ] && [ -n "''${GITHUB_ACTIONS:-}" ]; then
+              echo "::add-mask::$token"
+            fi
+
+            if (( dry_run )); then
+              nix build "''${nix_flags[@]}" --dry-run "$installable"
+              exit 0
+            fi
+
+            echo "==> build nixosConfigurations.$config_name" >&2
+            out=$(nix build "''${nix_flags[@]}" --no-link --print-build-logs --print-out-paths "$installable")
+            echo "[ci-nixos-build] built: $out" >&2
+
+            if [ "$push_mode" = 0 ]; then
+              echo "[ci-nixos-build] not pushed" >&2
+              echo "$out"
+              exit 0
+            fi
+
+            echo "==> push to $cache_name" >&2
+            printf '%s\n' "$out" | CACHIX_AUTH_TOKEN="$token" cachix push "$cache_name"
+            echo "[ci-nixos-build] pushed to $cache_name" >&2
+            echo "$out"
           '';
         };
 
