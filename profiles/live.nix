@@ -1,61 +1,62 @@
 {
-  profiles.live.modules = {
+  profiles.live = {
     desktop = "hyprland";
-    home = {
-      apps = [
-        "spotify"
-        "vivaldi"
-      ];
+    modules = {
+      home = {
+        apps = [
+          "spotify"
+          "vivaldi"
+        ];
 
-      programs = [
-        "fastfetch"
-        "nushell"
-        "statix"
+        programs = [
+          "fastfetch"
+          "nushell"
+          "statix"
 
-        "atuin"
-        "bash"
-        "bat"
-        "btop"
-        "carapace"
-        "delta"
-        "direnv"
-        "eza"
-        "fd"
-        "fish"
-        "fzf"
-        "gh"
-        "ghostty"
-        "git"
-        "kitty"
-        "lazygit"
-        "nh"
-        "nixvim"
-        "ripgrep"
-        "starship"
-        "superfile"
-        "zoxide"
-      ];
+          "atuin"
+          "bash"
+          "bat"
+          "btop"
+          "carapace"
+          "delta"
+          "direnv"
+          "eza"
+          "fd"
+          "fish"
+          "fzf"
+          "gh"
+          "ghostty"
+          "kitty"
+          "lazygit"
+          "nh"
+          "nixvim"
+          "ripgrep"
+          "starship"
+          "superfile"
+          "zoxide"
+        ];
 
-      services = [
-        "audio-manager"
-        "clipse"
-      ];
+        services = [
+          "audio-manager"
+          "clipse"
+        ];
 
-      develop = [
-        # "dotnet"
-      ];
+        develop = [
+          # "dotnet"
+        ];
 
-      packages = [
-        "desktop"
-        "nix-dev"
-        "utils"
-      ];
-    };
+        packages = [
+          "desktop"
+          "nix-dev"
+          "utils"
+        ];
+      };
 
-    nixos = {
-      services = [
-        "envfs"
-      ];
+      nixos = {
+        services = [
+          "envfs"
+        ];
+      };
     };
   };
 }

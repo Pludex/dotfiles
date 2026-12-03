@@ -7,15 +7,15 @@ Main setup: Hyprland, Waybar, Ghostty, fish, and a nixvim-based editor (`coding`
 
 ## Overview
 
-| Component | Choice |
-|-----------|--------|
-| Distro    | NixOS |
-| WM        | Hyprland (main) |
-| Bar       | Waybar |
-| Terminal  | Ghostty |
-| Shell     | fish |
+| Component | Choice                    |
+| --------- | ------------------------- |
+| Distro    | NixOS                     |
+| WM        | Hyprland (main)           |
+| Bar       | Waybar                    |
+| Terminal  | Ghostty                   |
+| Shell     | fish                      |
 | Editor    | nixvim (profile `coding`) |
-| Theming   | Stylix |
+| Theming   | Stylix                    |
 
 Other desktops live in `desktops/`:
 
@@ -78,11 +78,11 @@ nh os switch
 
 `data/` only contains encrypted files and public keys:
 
-| Pattern | Encrypted with |
-|---------|----------------|
-| `*.enc.yaml`, `*.enc.json` | [sops](https://github.com/getsops/sops) |
-| `*.age` | raw [age](https://github.com/FiloSottile/age) (no sops) |
-| `*.pub` | public keys, safe to read |
+| Pattern                    | Encrypted with                                          |
+| -------------------------- | ------------------------------------------------------- |
+| `*.enc.yaml`, `*.enc.json` | [sops](https://github.com/getsops/sops)                 |
+| `*.age`                    | raw [age](https://github.com/FiloSottile/age) (no sops) |
+| `*.pub`                    | public keys, safe to read                               |
 
 These files are encrypted for my own keys. If you fork this repo, you must
 replace them with your own secrets.
