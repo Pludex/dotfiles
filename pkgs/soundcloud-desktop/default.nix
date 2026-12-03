@@ -50,9 +50,7 @@ appimageTools.wrapType2 {
     source "${makeWrapper}/nix-support/setup-hook"
     wrapProgram $out/bin/${pname} \
       --set PIPEWIRE_PROPS ${lib.escapeShellArg "{ application.name = ${playerName} }"} \
-      --set PIPEWIRE_ALSA ${
-        lib.escapeShellArg "{ stream.props = { node.name = ${playerName} application.name = ${playerName} media.name = ${playerName} } }"
-      }
+      --set PIPEWIRE_ALSA ${lib.escapeShellArg "{ stream.props = { node.name = ${playerName} application.name = ${playerName} media.name = ${playerName} } }"}
   '';
 
   meta = {

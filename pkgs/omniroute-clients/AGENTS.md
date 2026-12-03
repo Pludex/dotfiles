@@ -44,6 +44,7 @@ src/
 - **After**: Shared library imported as `from omniroute_common import api, call, ...`
 
 **Benefits**:
+
 - Single source of truth for HTTP, caching, parsing, rendering
 - Type-checkable imports instead of regex marker injection
 - Easier to test, debug, and extend
@@ -59,6 +60,7 @@ Each client (`context7_client`, `tavily_client`, `firecrawl_client`) follows:
 4. **Main entry point** (`main()` calls `execute()` from common)
 
 The `@api` decorator handles:
+
 - Single string → one result (raises ToolError on failure)
 - List of strings/dicts → `<web_tools>` wrapper with parallel execution
 - Shared defaults + per-item overrides
@@ -116,6 +118,7 @@ data = search("query", raw=True)
 ## Cache
 
 Disk cache with per-kind TTL:
+
 - News: 2 minutes
 - Search: 10 minutes
 - Fetch: 15 minutes
@@ -128,26 +131,27 @@ Use `--no-cache` for fresh data, or set `WEB_TOOLS_CACHE_TTL=0`.
 ### Adding a new client
 
 1. Create `src/new_client/client.py`:
+
    ```python
    from omniroute_common import api, call, Parser, add_common, meta_attrs
-   
+
    TOOL = "new-tool"
    SELF = "new-tool"
    DESCRIPTION = "..."
    HELP = {...}
    PY_DOCS = {...}
-   
+
    @api("query")
    def search(query: str, limit: int = 5, **opts) -> dict:
        payload = {"query": query, "provider": TOOL, "max_results": limit}
        data, meta = call("/api/v1/search", payload, "hint", expect=TOOL)
        # ... process results
        return {"head": {...}, "results": [...], "truncated": False, "meta": meta_attrs(meta)}
-   
+
    def build_parser():
        # ... build argparse
        return parser, subcommands
-   
+
    def main():
        import sys
        from omniroute_common import emit, execute
@@ -158,6 +162,7 @@ Use `--no-cache` for fresh data, or set `WEB_TOOLS_CACHE_TTL=0`.
    ```
 
 2. Add to `pyproject.toml`:
+
    ```toml
    [project.scripts]
    new-tool = "new_client.cli:main"
@@ -181,16 +186,19 @@ DEBUG=1 firecrawl fetch https://broken.url
 ## Migration Notes
 
 **Old pattern** (kit.py sync):
+
 - `kit_sync.py kit.py src/*/client.py` after every change
 - Breaks if markers missing or file edited between markers
 - No IDE autocomplete inside kit block
 
 **New pattern** (omniroute_common):
+
 - `from omniroute_common import api, call, emit, execute`
 - Type hints work, imports are explicit
 - Refactors propagate automatically
 
 Files removed:
+
 - `kit.py` (919 lines) → split into 10 focused modules
 - `kit_sync.py` (16 lines) → no sync needed
 

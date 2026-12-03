@@ -11,7 +11,10 @@
       win = {
         border = "rounded";
         row = -2;
-        padding = [ 1 2 ];
+        padding = [
+          1
+          2
+        ];
         title = true;
         title_pos = "center";
         wo = {

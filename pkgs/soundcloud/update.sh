@@ -9,4 +9,4 @@ url=$(jq -r '[.assets[] | select(.name | endswith(".chromium.zip"))][0].browser_
 hash=$(nix store prefetch-file --json "$url" | jq -r .hash)
 
 jq -n --arg version "$version" --arg url "$url" --arg hash "$hash" \
-  '{version: $version, url: $url, hash: $hash}' > sources.json
+        '{version: $version, url: $url, hash: $hash}' >sources.json

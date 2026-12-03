@@ -23,7 +23,10 @@ let
   );
 
   script = writers.writePython3Bin "nix-script" {
-    flakeIgnore = [ "E501" "E265" ];
+    flakeIgnore = [
+      "E501"
+      "E265"
+    ];
   } ./nix.py;
 in
 runCommand "nixw" { nativeBuildInputs = [ makeWrapper ]; } ''

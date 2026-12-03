@@ -1,7 +1,7 @@
 {
   pkgs,
   base,
-lib,
+  lib,
   ...
 }:
 {

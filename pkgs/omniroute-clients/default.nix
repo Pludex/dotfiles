@@ -1,8 +1,9 @@
-{ lib
-, buildPythonPackage
-, setuptools
-, requests
-, base
+{
+  lib,
+  buildPythonPackage,
+  setuptools,
+  requests,
+  base,
 }:
 
 let

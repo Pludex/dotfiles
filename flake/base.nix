@@ -476,30 +476,27 @@ in
       description = "pkgs-free base; get a per-system one via `baseForSystem` / `mkBase`";
     };
 
-    perSystem = flake-parts-lib.mkPerSystemOption (
-      _:
-      {
-        options = {
-          base = mkOption {
-            type = types.raw;
-            readOnly = true;
-            description = "Full base for this system (pkgs, channels, myPkgs, libx, ...)";
-          };
-
-          libx = mkOption {
-            type = treeType;
-            default = { };
-            description = "Helpers that need pkgs";
-          };
-
-          inputPackages = mkOption {
-            type = treeType;
-            default = { };
-            description = "Packages from flake inputs' `packages.<system>.*`";
-          };
+    perSystem = flake-parts-lib.mkPerSystemOption (_: {
+      options = {
+        base = mkOption {
+          type = types.raw;
+          readOnly = true;
+          description = "Full base for this system (pkgs, channels, myPkgs, libx, ...)";
         };
-      }
-    );
+
+        libx = mkOption {
+          type = treeType;
+          default = { };
+          description = "Helpers that need pkgs";
+        };
+
+        inputPackages = mkOption {
+          type = treeType;
+          default = { };
+          description = "Packages from flake inputs' `packages.<system>.*`";
+        };
+      };
+    });
   };
 
   config = {

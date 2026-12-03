@@ -28,7 +28,7 @@ let
     }
     // extra;
 in
-  {
+{
   stylix.targets.hyprlock.enable = false;
 
   programs.wlogout.layout = lib.mkBefore [

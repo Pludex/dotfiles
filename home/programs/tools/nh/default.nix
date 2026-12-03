@@ -8,4 +8,4 @@
   home.sessionVariables = {
     NH_HOME_FLAKE = "${base.abs.dotfiles}";
   };
-  }
+}

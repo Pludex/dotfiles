@@ -694,11 +694,21 @@ in
                   return 0
                 end
 
-                local base00 = to_hex(${builtins.toJSON (if palette ? base00 then "#${palette.base00}" else null)}) or "#11111b"
-                local base01 = to_hex(${builtins.toJSON (if palette ? base01 then "#${palette.base01}" else null)}) or "#181825"
-                local base02 = to_hex(${builtins.toJSON (if palette ? base02 then "#${palette.base02}" else null)}) or "#313244"
-                local base05 = to_hex(${builtins.toJSON (if palette ? base05 then "#${palette.base05}" else null)}) or "#cdd6f4"
-                local accent = to_hex(${builtins.toJSON (if palette ? base0D then "#${palette.base0D}" else null)})
+                local base00 = to_hex(${
+                  builtins.toJSON (if palette ? base00 then "#${palette.base00}" else null)
+                }) or "#11111b"
+                local base01 = to_hex(${
+                  builtins.toJSON (if palette ? base01 then "#${palette.base01}" else null)
+                }) or "#181825"
+                local base02 = to_hex(${
+                  builtins.toJSON (if palette ? base02 then "#${palette.base02}" else null)
+                }) or "#313244"
+                local base05 = to_hex(${
+                  builtins.toJSON (if palette ? base05 then "#${palette.base05}" else null)
+                }) or "#cdd6f4"
+                local accent = to_hex(${
+                  builtins.toJSON (if palette ? base0D then "#${palette.base0D}" else null)
+                })
                   or hl_bg("lualine_a_normal", "#89b4fa")
 
                 local inactive_bg = blend(base00, base01, 0.6)

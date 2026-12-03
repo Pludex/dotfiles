@@ -82,11 +82,11 @@ it to the `base.*` and `paths` options. The mechanism that processes those optio
 
 Each one maps a name to a profile (and optionally a host and a desktop) and produces a flake output.
 
-| Option          | Output                         | Fields                                                    |
-| --------------- | ------------------------------ | --------------------------------------------------------- |
-| `nixos.<name>`  | `nixosConfigurations.<name>`   | `host`, `profile`, `desktop`, `withRoot`, `extraModules`  |
-| `home.<name>`   | `homeConfigurations.<name>`    | `host`, `profile`, `desktop`, `extraModules`              |
-| `nixvim.<name>` | `nixvimConfigurations.<system>.<name>` and `myPkgs.<name>` | `host` (nullable), `extraModules`  |
+| Option          | Output                                                     | Fields                                                   |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
+| `nixos.<name>`  | `nixosConfigurations.<name>`                               | `host`, `profile`, `desktop`, `withRoot`, `extraModules` |
+| `home.<name>`   | `homeConfigurations.<name>`                                | `host`, `profile`, `desktop`, `extraModules`             |
+| `nixvim.<name>` | `nixvimConfigurations.<system>.<name>` and `myPkgs.<name>` | `host` (nullable), `extraModules`                        |
 
 - `host` defaults to the configuration name (nixvim: `null` means host-independent).
 - `desktop` defaults to the profile's desktop.
