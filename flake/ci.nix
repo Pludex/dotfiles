@@ -69,7 +69,7 @@ in
       default = [
         "nix flake check --keep-going --accept-flake-config ${cacheFlagsStr}"
       ];
-      description = "Shell commands run by `ci-check` after the prebuild step, in order.";
+      description = "Shell commands run by `ci-check`, in order.";
     };
 
     build.nixFlags = mkOption {
@@ -102,14 +102,7 @@ in
         check = pkgs.writeShellApplication {
           name = "ci-check";
           runtimeInputs = [ pkgs.nix ];
-          text = lib.concatStringsSep "\n" (
-            [
-              (cacheBanner "ci-check")
-              # flake check runs with --no-build, but evaluation reads assets (IFD), so realise it first
-              "nix build --no-link --print-build-logs ${cacheFlagsStr} .#ciPackages.${system}.myPkgs-assets"
-            ]
-            ++ settings.check.commands
-          );
+          text = lib.concatStringsSep "\n" ([ (cacheBanner "ci-check") ] ++ settings.check.commands);
         };
 
         list = pkgs.writeShellApplication {
@@ -135,6 +128,7 @@ in
             manifest=${manifest}
             system=${lib.escapeShellArg system}
             nix_flags=(${lib.escapeShellArgs settings.build.nixFlags})
+            binary_caches=(${lib.escapeShellArgs (builtins.attrNames binaryCaches)})
             push_mode=''${CI_PUSH:-auto}
             dry_run=0
             filters=()
@@ -212,17 +206,26 @@ in
             }
 
             is_cached() {
-              local base=$1 token=$2 path hash code
+              local own=$1 token=$2 path hash url code found
               local auth=()
               shift 2
-              if [ -n "$token" ]; then
-                auth=(-H "Authorization: Bearer $token")
-              fi
               for path in "$@"; do
                 hash=$(basename "$path")
                 hash=''${hash%%-*}
-                code=$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 2 "''${auth[@]}" "$base/$hash.narinfo" || true)
-                if [ "$code" != 200 ]; then
+                found=0
+                # Send the token only to the group's own cache, never to third-party caches
+                for url in "$own" "''${binary_caches[@]}"; do
+                  auth=()
+                  if [ "$url" = "$own" ] && [ -n "$token" ]; then
+                    auth=(-H "Authorization: Bearer $token")
+                  fi
+                  code=$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 2 "''${auth[@]}" "$url/$hash.narinfo" || true)
+                  if [ "$code" = 200 ]; then
+                    found=1
+                    break
+                  fi
+                done
+                if [ "$found" != 1 ]; then
                   return 1
                 fi
               done
