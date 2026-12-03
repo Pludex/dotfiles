@@ -100,18 +100,18 @@
     };
 
     hyprland = {
-      url = "github:hyprwm/hyprland/v0.56.1";
-      inputs.nixpkgs.follows = "nixpkgs-stable";
+      url = "github:hyprwm/hyprland/v0.56.2";
+      # inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
     hyprland-plugins = {
-      url = "github:hyprwm/hyprland-plugins/v0.56.0";
+      url = "github:hyprwm/hyprland-plugins/v0.57.0";
       inputs.nixpkgs.follows = "nixpkgs-stable";
       inputs.hyprland.follows = "hyprland";
     };
 
     hyprexpo = {
-      url = "github:sandwichfarm/hyprexpo/v0.56.1+3";
+      url = "github:sandwichfarm/hyprexpo/v0.57.2+1";
       inputs.nixpkgs.follows = "nixpkgs-stable";
       inputs.hyprland.follows = "hyprland";
     };
