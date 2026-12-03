@@ -32,7 +32,7 @@
 
     ci = {
       profile = "desktop";
-      host = "ci-runner";
+      host = "dp7530";
     };
   };
 

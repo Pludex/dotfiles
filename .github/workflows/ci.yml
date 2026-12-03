@@ -32,7 +32,6 @@ jobs:
           extraPullNames: nixvim-pludex
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           skipPush: ${{ github.event_name == 'pull_request' }}
-          pushFilter: "(nixvim|vimplugin)"
 
       - name: Check
         run: nix run .#ci-check
@@ -42,10 +41,10 @@ jobs:
         env:
           CI_AGE_KEY: ${{ secrets.CI_AGE_KEY }}
 
-      # - name: Build NixOS system
-      #   run: |
-      #     if nix eval .#nixosConfigurations.ci --apply 'x: true' >/dev/null 2>&1; then
-      #       nix build .#nixosConfigurations.ci.config.system.build.toplevel --print-build-logs
-      #     else
-      #       echo "Skipping: nixosConfigurations.ci not found"
-      #     fi
+      - name: Build NixOS system
+        run: |
+          if nix eval .#nixosConfigurations.ci --apply 'x: true' >/dev/null 2>&1; then
+            nix build .#nixosConfigurations.ci.config.system.build.toplevel --print-build-logs
+          else
+            echo "Skipping: nixosConfigurations.ci not found"
+          fi
