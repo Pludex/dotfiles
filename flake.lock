@@ -894,16 +894,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1794332693,
-        "narHash": "sha256-6RHapQW788rBE2DlNFmfClYZLX65ugr4bT/HV9SJbIc=",
+        "lastModified": 1793884328,
+        "narHash": "sha256-scuBNOlg6AxrjMHdywZJGmsWGoCs330JgqqE2L0sQek=",
         "owner": "sandwichfarm",
         "repo": "hyprexpo",
-        "rev": "f538f62e17c167eeb2a513998c9c92a648ea30dc",
+        "rev": "00a44bf1296ee64c719aec7ae6c8d2fa08fef0dd",
         "type": "github"
       },
       "original": {
         "owner": "sandwichfarm",
-        "ref": "v0.57.2+1",
+        "ref": "v0.57.1",
         "repo": "hyprexpo",
         "type": "github"
       }

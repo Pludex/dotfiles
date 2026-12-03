@@ -111,7 +111,7 @@
     };
 
     hyprexpo = {
-      url = "github:sandwichfarm/hyprexpo/v0.57.2+1";
+      url = "github:sandwichfarm/hyprexpo/v0.57.1";
       inputs.nixpkgs.follows = "nixpkgs-stable";
       inputs.hyprland.follows = "hyprland";
     };
