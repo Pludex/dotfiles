@@ -11,6 +11,18 @@
       shade_terminals = false;
       close_on_exit = true;
 
+      on_open.__raw = ''
+        function(term)
+          if term.direction == "float" then
+            vim.keymap.set("n", "<Esc>", "<cmd>close<cr>", {
+              buffer = term.bufnr,
+              silent = true,
+              desc = "Close float terminal",
+            })
+          end
+        end
+      '';
+
       highlights = {
         Normal = {
           link = "NormalFloat";
@@ -82,6 +94,15 @@
         };
       }
       {
+        __unkeyed-1 = "t";
+        desc = "Float terminal";
+        mode = "n";
+        icon = {
+          icon = "";
+          color = "purple";
+        };
+      }
+      {
         __unkeyed-1 = "<C-t>";
         desc = "Toggle float terminal";
         mode = [
@@ -93,6 +114,15 @@
   };
 
   keymaps = [
+    {
+      mode = "n";
+      key = "t";
+      action = "<cmd>ToggleTerm direction=float<cr>";
+      options = {
+        silent = true;
+        desc = "Open float terminal";
+      };
+    }
     {
       mode = "t";
       key = "<Esc>";
