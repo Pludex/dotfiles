@@ -66,7 +66,9 @@ in
   options.ciSettings = {
     check.commands = mkOption {
       type = types.listOf types.str;
-      default = [ "nix flake check --no-build --keep-going --accept-flake-config ${cacheFlagsStr}" ];
+      default = [
+        "nix flake check --no-build --keep-going --accept-flake-config --option allow-import-from-derivation true ${cacheFlagsStr}"
+      ];
       description = "Shell commands run by `ci-check`, in order.";
     };
 
@@ -460,6 +462,7 @@ in
         lib.nameValuePair "ci-${n}" {
           type = "app";
           program = lib.getExe p;
+          meta.description = "CI ${n} script";
         }
       ) config.ci;
     };
