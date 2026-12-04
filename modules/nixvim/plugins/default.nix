@@ -234,7 +234,7 @@ in
     auto-save = "auto-save";
     session = "auto-session";
     env-loader = "direnv";
-    notes = "obsidian";
+    # notes = "obsidian";
     colorizer = "colorizer";
     git-diff = "diffview";
     git-client = "lazygit";
