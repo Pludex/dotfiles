@@ -5,6 +5,33 @@
   # Disable snacks.notifier to avoid overriding vim.notify and notification routes
   plugins.snacks.settings.notifier.enabled = false;
 
+  plugins.notify = {
+    enable = true;
+    settings = {
+      stages = "fade_in_slide_out";
+      render = "wrapped-compact";
+      timeout = 3200;
+      top_down = true;
+      max_width.__raw = ''
+        function()
+          return math.floor(vim.o.columns * 0.36)
+        end
+      '';
+      max_height.__raw = ''
+        function()
+          return math.floor(vim.o.lines * 0.28)
+        end
+      '';
+      icons = {
+        ERROR = " ";
+        WARN = " ";
+        INFO = " ";
+        DEBUG = " ";
+        TRACE = "✎ ";
+      };
+    };
+  };
+
   extraConfigLuaPost = ''
     vim.api.nvim_create_autocmd("UIEnter", {
       once = true,
@@ -27,7 +54,7 @@
 
         local function try(n)
           if ready() then
-            -- extra grace period so the GUI finishes its first layout pass
+            -- Extra grace period so the GUI finishes its first layout pass
             vim.defer_fn(function()
               vim.api.nvim_exec_autocmds("User", { pattern = "NoiceReady" })
             end, 500)
@@ -87,6 +114,12 @@
             lang = "lua";
             title = " Lua ";
           };
+          substitute = {
+            pattern = "^:%%?s/";
+            icon = "󰛔 ";
+            lang = "regex";
+            title = " Replace ";
+          };
           help = {
             pattern = "^:%s*he?l?p?%s+";
             icon = "󰋖";
@@ -110,7 +143,9 @@
       };
 
       popupmenu = {
-        enabled = false;
+        enabled = true;
+        backend = "nui";
+        kind_icons = true;
       };
 
       notify = {
@@ -122,6 +157,50 @@
         progress = {
           enabled = true;
           view = "mini";
+          throttle = 1000 / 30;
+          format = [
+            {
+              "{progress} " = {
+                key = "progress.percentage";
+                contents = [
+                  { "{data.progress.message} " = null; }
+                ];
+              };
+            }
+            "({data.progress.percentage}%) "
+            {
+              "{spinner} " = {
+                name = "dots";
+              };
+            }
+            {
+              "{data.progress.title} " = {
+                hl_group = "NoiceLspProgressTitle";
+              };
+            }
+            {
+              "{data.progress.client} " = {
+                hl_group = "NoiceLspProgressClient";
+              };
+            }
+          ];
+          format_done = [
+            {
+              "✔ " = {
+                hl_group = "NoiceLspProgressSpinner";
+              };
+            }
+            {
+              "{data.progress.title} " = {
+                hl_group = "NoiceLspProgressTitle";
+              };
+            }
+            {
+              "{data.progress.client} " = {
+                hl_group = "NoiceLspProgressClient";
+              };
+            }
+          ];
         };
         override = {
           "vim.lsp.util.convert_input_to_markdown_lines" = true;
@@ -150,7 +229,7 @@
 
       presets = {
         bottom_search = false;
-        command_palette = false;
+        command_palette = true;
         long_message_to_split = true;
         inc_rename = true;
         lsp_doc_border = true;
@@ -187,12 +266,19 @@
             skip = true;
           };
         }
+        {
+          # Route macro recording badges into a dedicated pill
+          filter = {
+            event = "msg_showmode";
+          };
+          view = "mini";
+        }
       ];
 
       views = {
         cmdline_popup = {
           position = {
-            row = "20%";
+            row = "18%";
             col = "50%";
           };
           size = {
@@ -207,8 +293,31 @@
             ];
           };
           win_options = {
-            winblend = 10;
+            winblend = 8;
             winhighlight = "Normal:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder,FloatTitle:NoiceCmdlinePopupTitle";
+          };
+        };
+
+        cmdline_popupmenu = {
+          relative = "editor";
+          position = {
+            row = "23%";
+            col = "50%";
+          };
+          size = {
+            width = 68;
+            height = 10;
+          };
+          border = {
+            style = "rounded";
+            padding = [
+              0
+              1
+            ];
+          };
+          win_options = {
+            winblend = 8;
+            winhighlight = "Normal:NoicePopupmenu,FloatBorder:NoicePopupmenuBorder,CursorLine:NoicePopupmenuSelected,PmenuMatch:NoicePopupmenuMatch";
           };
         };
 
@@ -229,38 +338,14 @@
             ];
           };
           win_options = {
-            winblend = 10;
+            winblend = 8;
             winhighlight = "Normal:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder,FloatTitle:NoiceCmdlinePopupTitle";
-          };
-        };
-
-        notify = {
-          backend = "mini";
-          size = {
-            width = "auto";
-            height = "auto";
-          };
-          replace = false;
-          merge = true;
-          position = {
-            row = 2;
-            col = "100%";
-          };
-          border = {
-            style = "rounded";
-            padding = [
-              0
-              1
-            ];
-          };
-          win_options = {
-            winblend = 10;
-            winhighlight = "Normal:NoicePopup,FloatBorder:NoicePopupBorder,FloatTitle:NoicePopupTitle";
           };
         };
 
         mini = {
           align = "message-right";
+          timeout = 2600;
           position = {
             row = -2;
             col = "100%";
@@ -273,8 +358,8 @@
             ];
           };
           win_options = {
-            winblend = 15;
-            winhighlight = "Normal:NoiceMini";
+            winblend = 12;
+            winhighlight = "Normal:NoiceMini,FloatBorder:NoiceMiniBorder";
           };
         };
 
@@ -290,8 +375,12 @@
             row = 2;
             col = 2;
           };
+          size = {
+            max_width = 84;
+            max_height = 24;
+          };
           win_options = {
-            winblend = 10;
+            winblend = 8;
             winhighlight = "Normal:NoiceHover,FloatBorder:NoiceHoverBorder";
           };
         };
@@ -344,6 +433,15 @@
       action = "<CMD>Noice dismiss<CR>";
       options = {
         desc = "Noice dismiss";
+        silent = true;
+      };
+    }
+    {
+      mode = "n";
+      key = "<leader>na";
+      action = "<CMD>Noice all<CR>";
+      options = {
+        desc = "Noice all messages";
         silent = true;
       };
     }
@@ -416,18 +514,58 @@
       desc = "Dismiss Noice";
       icon = "󰎟 ";
     }
+    {
+      __unkeyed-1 = "<leader>na";
+      desc = "All messages";
+      icon = "󰎟 ";
+    }
   ];
 
   highlight = {
     NoiceCmdlinePopup.bg = "NONE";
     NoiceCmdlinePopupBorder.bg = "NONE";
-    NoiceCmdlinePopupTitle.bg = "NONE";
+    NoiceCmdlinePopupTitle = {
+      bg = "NONE";
+      bold = true;
+    };
     NoiceCmdlineIcon.bg = "NONE";
+
+    NoicePopupmenu.bg = "NONE";
+    NoicePopupmenuBorder.bg = "NONE";
+
     NoiceMini.bg = "NONE";
+    NoiceMiniBorder = {
+      bg = "NONE";
+      link = "FloatBorder";
+    };
+
     NoiceHover.bg = "NONE";
     NoiceHoverBorder.bg = "NONE";
+
     NoicePopup.bg = "NONE";
     NoicePopupBorder.bg = "NONE";
-    NoicePopupTitle.bg = "NONE";
+    NoicePopupTitle = {
+      bg = "NONE";
+      bold = true;
+    };
+
+    NoiceLspProgressSpinner.link = "DiagnosticInfo";
+    NoiceLspProgressTitle = {
+      bold = true;
+      link = "Title";
+    };
+    NoiceLspProgressClient.link = "Comment";
+
+    NotifyBackground.bg = "#000000";
+    NotifyERRORBody.bg = "NONE";
+    NotifyWARNBody.bg = "NONE";
+    NotifyINFOBody.bg = "NONE";
+    NotifyDEBUGBody.bg = "NONE";
+    NotifyTRACEBody.bg = "NONE";
+    NotifyERRORBorder.bg = "NONE";
+    NotifyWARNBorder.bg = "NONE";
+    NotifyINFOBorder.bg = "NONE";
+    NotifyDEBUGBorder.bg = "NONE";
+    NotifyTRACEBorder.bg = "NONE";
   };
 }
