@@ -1,6 +1,59 @@
+let
+  toggleDiffview.__raw = ''
+    function()
+      if require("diffview.lib").get_current_view() then
+        vim.cmd("DiffviewClose")
+      else
+        vim.cmd("DiffviewOpen")
+      end
+    end
+  '';
+in
 {
   plugins.diffview = {
     enable = true;
+
+    lazyLoad.settings = {
+      cmd = [
+        "DiffviewOpen"
+        "DiffviewClose"
+        "DiffviewToggleFiles"
+        "DiffviewFocusFiles"
+        "DiffviewRefresh"
+        "DiffviewFileHistory"
+      ];
+
+      keys = [
+        {
+          __unkeyed-1 = "<A-g>";
+          __unkeyed-2 = toggleDiffview;
+          mode = "n";
+          desc = "Toggle Diffview";
+          silent = true;
+        }
+        {
+          __unkeyed-1 = "<leader>gv";
+          __unkeyed-2 = toggleDiffview;
+          mode = "n";
+          desc = "Toggle Diffview";
+          silent = true;
+        }
+        {
+          __unkeyed-1 = "<leader>gh";
+          __unkeyed-2 = "<CMD>DiffviewFileHistory %<CR>";
+          mode = "n";
+          desc = "Diffview current file history";
+          silent = true;
+        }
+        {
+          __unkeyed-1 = "<leader>gH";
+          __unkeyed-2 = "<CMD>DiffviewFileHistory<CR>";
+          mode = "n";
+          desc = "Diffview repo history";
+          silent = true;
+        }
+      ];
+    };
 
     settings = {
       enhanced_diff_hl = true;
@@ -46,61 +99,6 @@
       };
     };
   };
-
-  keymaps = [
-    {
-      mode = "n";
-      key = "<A-g>";
-      action.__raw = ''
-        function()
-          if require("diffview.lib").get_current_view() then
-            vim.cmd("DiffviewClose")
-          else
-            vim.cmd("DiffviewOpen")
-          end
-        end
-      '';
-      options = {
-        desc = "Toggle Diffview";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gv";
-      action.__raw = ''
-        function()
-          if require("diffview.lib").get_current_view() then
-            vim.cmd("DiffviewClose")
-          else
-            vim.cmd("DiffviewOpen")
-          end
-        end
-      '';
-      options = {
-        desc = "Toggle Diffview";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gh";
-      action = "<CMD>DiffviewFileHistory %<CR>";
-      options = {
-        desc = "Diffview current file history";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gH";
-      action = "<CMD>DiffviewFileHistory<CR>";
-      options = {
-        desc = "Diffview repo history";
-        silent = true;
-      };
-    }
-  ];
 
   plugins.which-key.settings.spec = [
     {
