@@ -1,12 +1,10 @@
 let
-  mkTrouble = key: cmd: desc: {
+  mkTroubleKey = key: cmd: desc: {
+    __unkeyed-1 = key;
+    __unkeyed-2 = "<cmd>Trouble ${cmd}<cr>";
     mode = "n";
-    inherit key;
-    action = "<cmd>Trouble ${cmd}<cr>";
-    options = {
-      silent = true;
-      inherit desc;
-    };
+    silent = true;
+    inherit desc;
   };
 
   floatWin = {
@@ -30,6 +28,41 @@ in
 
   plugins.trouble = {
     enable = true;
+
+    lazyLoad.settings = {
+      cmd = [ "Trouble" ];
+
+      keys = [
+        (mkTroubleKey "<leader>xx" "diagnostics toggle" "Workspace diagnostics")
+        (mkTroubleKey "<leader>xb" "diagnostics toggle filter.buf=0" "Buffer diagnostics")
+        (mkTroubleKey "<leader>xs" "symbols toggle" "Symbols")
+        (mkTroubleKey "<leader>xr" "lsp_references toggle" "LSP references")
+        (mkTroubleKey "<leader>xd" "lsp_definitions toggle" "LSP definitions")
+        (mkTroubleKey "<leader>xl" "loclist toggle" "Location list")
+        (mkTroubleKey "<leader>xq" "qflist toggle" "Quickfix list")
+
+        {
+          __unkeyed-1 = "]x";
+          __unkeyed-2.__raw = ''
+            function()
+              require("trouble").next({ skip_groups = true, jump = true })
+            end
+          '';
+          mode = "n";
+          desc = "Next Trouble item";
+        }
+        {
+          __unkeyed-1 = "[x";
+          __unkeyed-2.__raw = ''
+            function()
+              require("trouble").prev({ skip_groups = true, jump = true })
+            end
+          '';
+          mode = "n";
+          desc = "Previous Trouble item";
+        }
+      ];
+    };
 
     settings = {
       focus = true;
@@ -113,37 +146,6 @@ in
       bg = "NONE";
     };
   };
-
-  keymaps = [
-    (mkTrouble "<leader>xx" "diagnostics toggle" "Workspace diagnostics")
-    (mkTrouble "<leader>xb" "diagnostics toggle filter.buf=0" "Buffer diagnostics")
-    (mkTrouble "<leader>xs" "symbols toggle" "Symbols")
-    (mkTrouble "<leader>xr" "lsp_references toggle" "LSP references")
-    (mkTrouble "<leader>xd" "lsp_definitions toggle" "LSP definitions")
-    (mkTrouble "<leader>xl" "loclist toggle" "Location list")
-    (mkTrouble "<leader>xq" "qflist toggle" "Quickfix list")
-
-    {
-      mode = "n";
-      key = "]x";
-      action.__raw = ''
-        function()
-          require("trouble").next({ skip_groups = true, jump = true })
-        end
-      '';
-      options.desc = "Next Trouble item";
-    }
-    {
-      mode = "n";
-      key = "[x";
-      action.__raw = ''
-        function()
-          require("trouble").prev({ skip_groups = true, jump = true })
-        end
-      '';
-      options.desc = "Previous Trouble item";
-    }
-  ];
 
   plugins.which-key.settings.spec = [
     {
