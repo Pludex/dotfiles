@@ -14,6 +14,7 @@ in
       ./treesitter
       ./web-devicons
       ./which-key
+      ./lz-n
     ];
 
     plugins = {
