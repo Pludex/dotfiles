@@ -27,5 +27,6 @@
       };
 
     vaultwarden = ./vaultwarden.nix;
+    kmscon = ./kmscon.nix;
   };
 }

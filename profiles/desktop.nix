@@ -74,6 +74,7 @@
           "envfs"
           "ngrok"
           "vaultwarden"
+          "kmscon"
         ];
 
         virtualisation = [
