@@ -21,6 +21,16 @@ in
     };
   };
 
+  maps.n = {
+    "<leader>q" = {
+      desc = "Format and write";
+      icon = "󰉼 ";
+      action = {
+        __raw = writeFormat;
+      };
+    };
+  };
+
   userCommands = {
     Fm = {
       desc = "Format buffer or selection";
@@ -29,6 +39,7 @@ in
         function(args)
           local range = nil
           if args.range > 0 then
+            -- Format from column 0 of line1 to the end of line2
             local last = vim.api.nvim_buf_get_lines(0, args.line2 - 1, args.line2, true)[1]
             range = { start = { args.line1, 0 }, ["end"] = { args.line2, #last } }
           end
@@ -42,18 +53,6 @@ in
       command.__raw = writeFormat;
     };
   };
-
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>q";
-      action.__raw = writeFormat;
-      options = {
-        silent = true;
-        desc = "Format and write";
-      };
-    }
-  ];
 
   extraConfigVim = ''
     cnoreabbrev <expr> fm getcmdtype() == ":" && getcmdline() == "fm" ? "Fm" : "fm"
