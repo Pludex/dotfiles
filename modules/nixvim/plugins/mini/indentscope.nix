@@ -43,13 +43,27 @@
       # Jump to the top line of the current indentation scope
       desc = "Jump to top of indent scope";
       icon = "󰄿 ";
-      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "goto_top" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "indentscope"
+        "mappings"
+        "goto_top"
+      ];
     };
     "]i" = {
       # Jump to the bottom line of the current indentation scope
       desc = "Jump to bottom of indent scope";
       icon = "󰄼 ";
-      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "goto_bottom" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "indentscope"
+        "mappings"
+        "goto_bottom"
+      ];
     };
   };
 
@@ -58,13 +72,27 @@
       # Inner indentation scope textobject for operator-pending mode
       desc = "Inner indent scope";
       icon = "󰉺 ";
-      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "indentscope"
+        "mappings"
+        "object_scope"
+      ];
     };
     "ai" = {
       # Outer indentation scope textobject including border lines
       desc = "Around indent scope (with border)";
       icon = "󰉺 ";
-      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope_with_border" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "indentscope"
+        "mappings"
+        "object_scope_with_border"
+      ];
     };
   };
 
@@ -73,13 +101,27 @@
       # Inner indentation scope selection in visual mode
       desc = "Inner indent scope";
       icon = "󰉺 ";
-      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "indentscope"
+        "mappings"
+        "object_scope"
+      ];
     };
     "ai" = {
       # Outer indentation scope selection including border lines in visual mode
       desc = "Around indent scope (with border)";
       icon = "󰉺 ";
-      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope_with_border" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "indentscope"
+        "mappings"
+        "object_scope_with_border"
+      ];
     };
   };
 

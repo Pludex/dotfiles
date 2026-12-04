@@ -17,7 +17,14 @@
       # Owned by mini.comment linewise operator/toggle mapping
       desc = "Toggle comment";
       icon = "󰆈 ";
-      managedBy = [ "plugins" "mini" "modules" "comment" "mappings" "comment_line" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "comment"
+        "mappings"
+        "comment_line"
+      ];
     };
   };
 
@@ -26,7 +33,14 @@
       # Owned by mini.comment visual selection mapping
       desc = "Toggle comment";
       icon = "󰆈 ";
-      managedBy = [ "plugins" "mini" "modules" "comment" "mappings" "comment_visual" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "comment"
+        "mappings"
+        "comment_visual"
+      ];
     };
   };
 
@@ -35,7 +49,14 @@
       # Owned by mini.comment textobject mapping for operator-pending mode
       desc = "Comment textobject";
       icon = "󰆈 ";
-      managedBy = [ "plugins" "mini" "modules" "comment" "mappings" "textobject" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "comment"
+        "mappings"
+        "textobject"
+      ];
     };
   };
 }

@@ -22,25 +22,53 @@
       # Owned by mini.move linewise left shift mapping
       desc = "Move left";
       icon = "󰁎 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "line_left" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "line_left"
+      ];
     };
     "<C-j>" = {
       # Owned by mini.move linewise down shift mapping
       desc = "Move down";
       icon = "󰁅 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "line_down" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "line_down"
+      ];
     };
     "<C-k>" = {
       # Owned by mini.move linewise up shift mapping
       desc = "Move up";
       icon = "󰁝 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "line_up" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "line_up"
+      ];
     };
     "<C-l>" = {
       # Owned by mini.move linewise right shift mapping
       desc = "Move right";
       icon = "󰁕 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "line_right" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "line_right"
+      ];
     };
   };
 
@@ -49,25 +77,53 @@
       # Owned by mini.move visual selection left shift mapping
       desc = "Move left";
       icon = "󰁎 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "left" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "left"
+      ];
     };
     "<C-j>" = {
       # Owned by mini.move visual selection down shift mapping
       desc = "Move down";
       icon = "󰁅 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "down" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "down"
+      ];
     };
     "<C-k>" = {
       # Owned by mini.move visual selection up shift mapping
       desc = "Move up";
       icon = "󰁝 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "up" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "up"
+      ];
     };
     "<C-l>" = {
       # Owned by mini.move visual selection right shift mapping
       desc = "Move right";
       icon = "󰁕 ";
-      managedBy = [ "plugins" "mini" "modules" "move" "mappings" "right" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "move"
+        "mappings"
+        "right"
+      ];
     };
   };
 }

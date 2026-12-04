@@ -13,7 +13,14 @@
       # Owned by mini.splitjoin toggle mapping
       desc = "Split or join block/args";
       icon = "󰤼 ";
-      managedBy = [ "plugins" "mini" "modules" "splitjoin" "mappings" "toggle" ];
+      managedBy = [
+        "plugins"
+        "mini"
+        "modules"
+        "splitjoin"
+        "mappings"
+        "toggle"
+      ];
     };
   };
 }

@@ -92,7 +92,8 @@ in
       if (desktop == "hyprland") then
         {
           programs.hyprland.settings = {
-            binds."Mod+V".dsp.exec_cmd = "kitty --class clipse -o window_padding_width=14 -o background_opacity=0.92 -e clipse";
+            binds."Mod+V".dsp.exec_cmd =
+              "kitty --class clipse -o window_padding_width=14 -o background_opacity=0.92 -e clipse";
 
             rules.win = [
               {

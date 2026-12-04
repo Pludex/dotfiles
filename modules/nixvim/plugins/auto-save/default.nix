@@ -2,7 +2,9 @@
 let
   toggleMap = desc: icon: action: {
     inherit action desc icon;
-    opts = { silent = true; };
+    opts = {
+      silent = true;
+    };
   };
 in
 {
