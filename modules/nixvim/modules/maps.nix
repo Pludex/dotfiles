@@ -14,7 +14,7 @@ let
       action = mkOption {
         type = types.nullOr (types.either types.str types.attrs);
         default = null;
-        description = "Null makes this entry a which-key group.";
+        description = "Null makes this entry a which-key group unless managedBy is set.";
       };
       desc = mkOption {
         type = types.nullOr types.str;
@@ -32,6 +32,15 @@ let
         type = types.attrsOf types.anything;
         default = { };
         description = "Extra keymap options such as silent, remap, buffer, expr.";
+      };
+      managedBy = mkOption {
+        type = types.nullOr (types.listOf types.str);
+        default = null;
+        description = ''
+          Config path that owns this key, from the config root, for example
+          [ "plugins" "blink-cmp" "settings" "keymap" "<Tab>" ].
+          The key is reserved and registered with which-key, but no keymap is generated.
+        '';
       };
     };
   };
@@ -98,7 +107,7 @@ let
   keymaps = map (e: {
     inherit (e) mode key action;
     options = e.opts // lib.optionalAttrs (e.desc != null) { inherit (e) desc; };
-  }) (lib.filter (e: e.action != null) active);
+  }) (lib.filter (e: e.action != null && e.managedBy == null) active);
 
   whichKeyEntry =
     e:
@@ -107,7 +116,7 @@ let
       inherit (e) mode;
     }
     // (
-      if e.action == null then
+      if e.action == null && e.managedBy == null then
         { group = e.desc; }
       else
         lib.optionalAttrs (e.desc != null) { inherit (e) desc; }
@@ -115,7 +124,9 @@ let
     // lib.optionalAttrs (e.icon != null) { inherit (e) icon; }
     // lib.optionalAttrs e.hidden { hidden = true; };
 
-  whichKeySpec = map whichKeyEntry (lib.filter (e: e.desc != null || e.action != null) active);
+  whichKeySpec = map whichKeyEntry (
+    lib.filter (e: e.desc != null || e.action != null || e.managedBy != null) active
+  );
 in
 {
   options.maps = mkOption {
@@ -127,5 +138,24 @@ in
   config = {
     keymaps = keymaps;
     plugins.which-key.settings.spec = whichKeySpec;
+
+    assertions = lib.concatMap (
+      e:
+      let
+        path = e.managedBy;
+        name = "maps.${e.mode}.\"${e.key}\"";
+        pathStr = lib.concatMapStringsSep " " (p: "\"${p}\"") path;
+      in
+      [
+        {
+          assertion = lib.hasAttrByPath path config;
+          message = "${name}: managedBy [ ${pathStr} ] does not exist.";
+        }
+      ]
+      ++ lib.optional (lib.length path >= 2 && lib.head path == "plugins") {
+        assertion = lib.attrByPath (lib.take 2 path ++ [ "enable" ]) false config;
+        message = "${name}: managedBy refers to plugin '${lib.elemAt path 1}', which is not enabled.";
+      }
+    ) (lib.filter (e: e.managedBy != null) entries);
   };
 }
