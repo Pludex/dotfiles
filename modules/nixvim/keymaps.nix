@@ -18,24 +18,35 @@ let
     "4"
   ];
 
-  mapk = key: action: desc: {
-    mode = "n";
-    inherit key action;
-    options = {
-      silent = true;
-      inherit desc;
-    };
+  winIcons = {
+    "1" = "󰎤 ";
+    "2" = "󰎧 ";
+    "3" = "󰎪 ";
+    "4" = "󰎭 ";
   };
 
-  mapr = key: action: desc: {
-    mode = "n";
-    inherit key;
-    action.__raw = action;
-    options = {
-      silent = true;
+  mapk =
+    action: desc: extra:
+    {
+      inherit action desc;
+      opts = {
+        silent = true;
+      }
+      // (extra.opts or { });
+    }
+    // lib.optionalAttrs (extra ? icon) { inherit (extra) icon; };
+
+  mapr =
+    rawAction: desc: extra:
+    {
+      action.__raw = rawAction;
       inherit desc;
-    };
-  };
+      opts = {
+        silent = true;
+      }
+      // (extra.opts or { });
+    }
+    // lib.optionalAttrs (extra ? icon) { inherit (extra) icon; };
 
   resize = dir: cmd: ''
     function()
@@ -43,314 +54,125 @@ let
       vim.cmd("${cmd} " .. (grow and "+2" or "-2"))
     end
   '';
+
+  tabMaps = lib.listToAttrs (
+    lib.imap1 (i: k: {
+      name = "<A-${k}>";
+      value = mapk "<CMD>tabnext ${toString i}<CR>" "Go to tab ${toString i}" { };
+    }) tabKeys
+  );
+
+  winMaps = lib.listToAttrs (
+    map (n: {
+      name = "<leader>w${n}";
+      value = mapk "<cmd>${n}wincmd w<CR>" "Focus window ${n}" {
+        icon = winIcons.${n};
+      };
+    }) winNums
+  );
 in
 {
-  keymaps = [
-    # Copy to system clipboard
-    {
-      mode = "v";
-      key = "<C-c>";
-      action = ''"+y'';
-      options = {
-        silent = true;
-        desc = "Copy selection to system clipboard";
+  maps = {
+    n = {
+      # Copy / Cut / Paste
+      "<C-c>" = mapk ''"+yy'' "Copy current line to system clipboard" { };
+      "<C-x>" = mapk ''"+dd'' "Cut current line to system clipboard" { };
+      "<C-v>" = mapk ''"+p'' "Paste from system clipboard" { };
+
+      # Black-hole delete / clear highlight
+      "x" = {
+        action = ''"_x'';
+        desc = "Delete char into black hole";
+        opts = {
+          silent = false;
+        };
       };
-    }
-    {
-      mode = "n";
-      key = "<C-c>";
-      action = ''"+yy'';
-      options = {
-        silent = true;
-        desc = "Copy current line to system clipboard";
+      "<leader>d" = mapk ''"_d'' "Delete without copying to clipboard" {
+        icon = "󰆴 ";
       };
-    }
-    {
-      mode = "i";
-      key = "<C-c>";
-      action = ''<C-o>"+yy'';
-      options = {
-        silent = true;
-        desc = "Copy current line to system clipboard in insert mode";
+      "<Esc>" = mapk "<cmd>nohlsearch<CR>" "Clear search highlight" { };
+
+      # Undo / redo / buffer / tab
+      "<A-e>" = mapk "<CMD>undo<CR>" "Undo changes safely" { };
+      "<A-r>" = mapk "<CMD>redo<CR>" "Redo changes safely" { };
+      "<A-f>" = mapk "<CMD>bnext<CR>" "Next buffer" { };
+      "<A-d>" = mapk "<CMD>bprevious<CR>" "Previous buffer" { };
+      "<A-s>" = mapk "<CMD>bdelete<CR>" "Close current buffer/tab" { };
+      "<A-a>" = mapk "<CMD>tabnew<CR>" "New tab" { };
+
+      # Windows group & actions
+      "<leader>w" = {
+        action = null;
+        desc = "Windows";
+        icon = " ";
       };
+      "<leader>w\\" =
+        mapk ''<cmd>vsplit<CR><cmd>lua Snacks.picker({ source = "files" })<CR>''
+          "Vertical split & find file"
+          { icon = " "; };
+      "<leader>w_" =
+        mapk ''<cmd>split<CR><cmd>lua Snacks.picker({ source = "files" })<CR>''
+          "Horizontal split & find file"
+          { icon = " "; };
+
+      "<A-h>" = mapk "<cmd>wincmd h<CR>" "Focus window left" { };
+      "<A-j>" = mapk "<cmd>wincmd j<CR>" "Focus window down" { };
+      "<A-k>" = mapk "<cmd>wincmd k<CR>" "Focus window up" { };
+      "<A-l>" = mapk "<cmd>wincmd l<CR>" "Focus window right" { };
+
+      "<A-S-h>" = mapk "<cmd>wincmd H<CR>" "Move window left" { };
+      "<A-S-j>" = mapk "<cmd>wincmd J<CR>" "Move window down" { };
+      "<A-S-k>" = mapk "<cmd>wincmd K<CR>" "Move window up" { };
+      "<A-S-l>" = mapk "<cmd>wincmd L<CR>" "Move window right" { };
+
+      "<C-A-h>" = mapr (resize "h" "vertical resize") "Resize window left" { };
+      "<C-A-l>" = mapr (resize "l" "vertical resize") "Resize window right" { };
+      "<C-A-j>" = mapr (resize "j" "resize") "Resize window down" { };
+      "<C-A-k>" = mapr (resize "k" "resize") "Resize window up" { };
     }
-    {
-      mode = "c";
-      key = "<C-c>";
-      action.__raw = ''
+    // tabMaps
+    // winMaps;
+
+    v = {
+      "<C-c>" = mapk ''"+y'' "Copy selection to system clipboard" { };
+      "<C-x>" = mapk ''"+d'' "Cut selection to system clipboard" { };
+      "<C-v>" = mapk ''"_d"+P'' "Paste and replace selection" { };
+      "x" = {
+        action = ''"_x'';
+        desc = "Delete char into black hole";
+        opts = {
+          silent = false;
+        };
+      };
+      "<leader>d" = mapk ''"_d'' "Delete without copying to clipboard" {
+        icon = "󰆴 ";
+      };
+    };
+
+    i = {
+      "<C-c>" = mapk ''<C-o>"+yy'' "Copy current line to system clipboard in insert mode" { };
+      "<C-x>" = mapk ''<C-o>"+dd'' "Cut current line to system clipboard in insert mode" { };
+      "<C-v>" = mapk "<C-r><C-o>+" "Paste from system clipboard in insert mode" { };
+      "<C-BS>" = mapk "<C-w>" "Delete inner word with Ctrl+Backspace" { };
+    };
+
+    c = {
+      "<C-c>" = mapr ''
         function()
           -- Copy current cmdline text directly since visual selection does not exist in cmdline
           vim.fn.setreg("+", vim.fn.getcmdline())
         end
-      '';
-      options = {
-        silent = true;
-        desc = "Copy command line to system clipboard";
+      '' "Copy command line to system clipboard" { };
+      "<C-v>" = mapk "<C-r>+" "Paste from system clipboard in command mode" {
+        opts = {
+          silent = false;
+        };
       };
-    }
-
-    # Cut to system clipboard
-    {
-      mode = "v";
-      key = "<C-x>";
-      action = ''"+d'';
-      options = {
-        silent = true;
-        desc = "Cut selection to system clipboard";
-      };
-    }
-    {
-      mode = "n";
-      key = "<C-x>";
-      action = ''"+dd'';
-      options = {
-        silent = true;
-        desc = "Cut current line to system clipboard";
-      };
-    }
-    {
-      mode = "i";
-      key = "<C-x>";
-      action = ''<C-o>"+dd'';
-      options = {
-        silent = true;
-        desc = "Cut current line to system clipboard in insert mode";
-      };
-    }
-
-    # Paste from system clipboard across all modes
-    {
-      mode = "n";
-      key = "<C-v>";
-      action = ''"+p'';
-      options = {
-        silent = true;
-        desc = "Paste from system clipboard";
-      };
-    }
-    {
-      mode = "v";
-      key = "<C-v>";
-      # Black-hole delete before pasting so replaced text does not overwrite unnamed register
-      action = ''"_d"+P'';
-      options = {
-        silent = true;
-        desc = "Paste and replace selection";
-      };
-    }
-    {
-      mode = "i";
-      key = "<C-v>";
-      # <C-r><C-o>+ inserts literally without auto-indenting or triggering abbreviations
-      action = "<C-r><C-o>+";
-      options = {
-        silent = true;
-        desc = "Paste from system clipboard in insert mode";
-      };
-    }
-    {
-      mode = "c";
-      key = "<C-v>";
-      # Works natively in standard cmdline, search (/), and noice.nvim cmdline_popup
-      action = "<C-r>+";
-      options = {
-        desc = "Paste from system clipboard in command mode";
-      };
-    }
-    {
-      mode = "t";
-      key = "<C-v>";
-      # Exit terminal-job mode briefly to put register '+' into the PTY
-      action = ''<C-\><C-n>"+pi'';
-      options = {
-        silent = true;
-        desc = "Paste from system clipboard in terminal mode";
-      };
-    }
-
-    {
-      mode = [
-        "i"
-        "c"
-      ];
-      key = "<C-BS>";
-      action = "<C-w>";
-      options = {
-        silent = true;
-        desc = "Delete inner word with Ctrl+Backspace";
-      };
-    }
-
-    {
-      mode = [
-        "n"
-        "v"
-      ];
-      key = "x";
-      action = ''"_x'';
-      options.desc = "Delete char into black hole";
-    }
-
-    {
-      mode = [
-        "n"
-        "v"
-      ];
-      key = "<leader>d";
-      action = ''"_d'';
-      options = {
-        silent = true;
-        desc = "Delete without copying to clipboard";
-      };
-    }
-
-    {
-      mode = "n";
-      key = "<Esc>";
-      action = "<cmd>nohlsearch<CR>";
-      options = {
-        silent = true;
-        desc = "Clear search highlight";
-      };
-    }
-
-    {
-      mode = "n";
-      key = "<A-e>";
-      action = "<CMD>undo<CR>";
-      options = {
-        silent = true;
-        desc = "Undo changes safely";
-      };
-    }
-
-    {
-      mode = "n";
-      key = "<A-r>";
-      action = "<CMD>redo<CR>";
-      options = {
-        silent = true;
-        desc = "Redo changes safely";
-      };
-    }
-
-    {
-      mode = "n";
-      key = "<A-f>";
-      action = "<CMD>bnext<CR>";
-      options = {
-        silent = true;
-        desc = "Next buffer";
-      };
-    }
-
-    {
-      mode = "n";
-      key = "<A-d>";
-      action = "<CMD>bprevious<CR>";
-      options = {
-        silent = true;
-        desc = "Previous buffer";
-      };
-    }
-
-    {
-      mode = "n";
-      key = "<A-s>";
-      action = "<CMD>bdelete<CR>";
-      options = {
-        silent = true;
-        desc = "Close current buffer/tab";
-      };
-    }
-
-    {
-      mode = "n";
-      key = "<A-a>";
-      action = "<CMD>tabnew<CR>";
-      options = {
-        silent = true;
-        desc = "New tab";
-      };
-    }
-
-    (mapk "<leader>w\\" "<cmd>vsplit<CR><cmd>lua Snacks.picker({ source = \"files\" })<CR>"
-      "Vertical split & find file"
-    )
-    (mapk "<leader>w_" "<cmd>split<CR><cmd>lua Snacks.picker({ source = \"files\" })<CR>"
-      "Horizontal split & find file"
-    )
-
-    (mapk "<A-h>" "<cmd>wincmd h<CR>" "Focus window left")
-    (mapk "<A-j>" "<cmd>wincmd j<CR>" "Focus window down")
-    (mapk "<A-k>" "<cmd>wincmd k<CR>" "Focus window up")
-    (mapk "<A-l>" "<cmd>wincmd l<CR>" "Focus window right")
-
-    (mapk "<A-S-h>" "<cmd>wincmd H<CR>" "Move window left")
-    (mapk "<A-S-j>" "<cmd>wincmd J<CR>" "Move window down")
-    (mapk "<A-S-k>" "<cmd>wincmd K<CR>" "Move window up")
-    (mapk "<A-S-l>" "<cmd>wincmd L<CR>" "Move window right")
-
-    (mapr "<C-A-h>" (resize "h" "vertical resize") "Resize window left")
-    (mapr "<C-A-l>" (resize "l" "vertical resize") "Resize window right")
-    (mapr "<C-A-j>" (resize "j" "resize") "Resize window down")
-    (mapr "<C-A-k>" (resize "k" "resize") "Resize window up")
-  ]
-  ++ lib.imap1 (i: k: {
-    mode = "n";
-    key = "<A-${k}>";
-    action = "<CMD>tabnext ${toString i}<CR>";
-    options = {
-      silent = true;
-      desc = "Go to tab ${toString i}";
+      "<C-BS>" = mapk "<C-w>" "Delete inner word with Ctrl+Backspace" { };
     };
-  }) tabKeys
-  ++ map (n: mapk "<leader>w${n}" "<cmd>${n}wincmd w<CR>" "Focus window ${n}") winNums;
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>d";
-      desc = "Delete without copying to clipboard";
-      icon = "󰆴 ";
-      mode = [
-        "n"
-        "v"
-      ];
-    }
-    {
-      __unkeyed-1 = "<leader>w";
-      group = "Windows";
-      icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>w\\";
-      desc = "Vertical split & find file";
-      icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>w_";
-      desc = "Horizontal split & find file";
-      icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>w1";
-      desc = "Focus window 1";
-      icon = "󰎤 ";
-    }
-    {
-      __unkeyed-1 = "<leader>w2";
-      desc = "Focus window 2";
-      icon = "󰎧 ";
-    }
-    {
-      __unkeyed-1 = "<leader>w3";
-      desc = "Focus window 3";
-      icon = "󰎪 ";
-    }
-    {
-      __unkeyed-1 = "<leader>w4";
-      desc = "Focus window 4";
-      icon = "󰎭 ";
-    }
-  ];
+    t = {
+      "<C-v>" = mapk ''<C-\><C-n>"+pi'' "Paste from system clipboard in terminal mode" { };
+    };
+  };
 }
