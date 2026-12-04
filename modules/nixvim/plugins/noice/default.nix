@@ -440,13 +440,13 @@ in
     "<C-f>" = {
       desc = "Scroll forward in LSP doc";
       icon = "󰁅 ";
-      expr = true;
+      opts.expr = true;
       action = scrollLspDoc 4;
     };
     "<C-b>" = {
       desc = "Scroll backward in LSP doc";
       icon = "󰁝 ";
-      expr = true;
+      opts.expr = true;
       action = scrollLspDoc (-4);
     };
   };
@@ -455,13 +455,13 @@ in
     "<C-f>" = {
       desc = "Scroll forward in LSP doc";
       icon = "󰁅 ";
-      expr = true;
+      opts.expr = true;
       action = scrollLspDoc 4;
     };
     "<C-b>" = {
       desc = "Scroll backward in LSP doc";
       icon = "󰁝 ";
-      expr = true;
+      opts.expr = true;
       action = scrollLspDoc (-4);
     };
   };
@@ -470,13 +470,13 @@ in
     "<C-f>" = {
       desc = "Scroll forward in LSP doc";
       icon = "󰁅 ";
-      expr = true;
+      opts.expr = true;
       action = scrollLspDoc 4;
     };
     "<C-b>" = {
       desc = "Scroll backward in LSP doc";
       icon = "󰁝 ";
-      expr = true;
+      opts.expr = true;
       action = scrollLspDoc (-4);
     };
   };
