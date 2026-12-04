@@ -1,54 +1,79 @@
 let
-  openFloat = prefills: ''
-    function()
-      local width = math.floor(vim.o.columns * 0.82)
-      local height = math.floor(vim.o.lines * 0.82)
-      local prefills = ${prefills}
-      local buf = vim.api.nvim_create_buf(false, true)
-      vim.bo[buf].bufhidden = "wipe"
+  openFloat = prefills: {
+    __raw = ''
+      function()
+        local width = math.floor(vim.o.columns * 0.82)
+        local height = math.floor(vim.o.lines * 0.82)
+        local prefills = ${prefills}
+        local buf = vim.api.nvim_create_buf(false, true)
+        vim.bo[buf].bufhidden = "wipe"
 
-      local win = vim.api.nvim_open_win(buf, true, {
-        relative = "editor",
-        width = width,
-        height = height,
-        row = math.floor((vim.o.lines - height) / 2),
-        col = math.floor((vim.o.columns - width) / 2),
-        style = "minimal",
-        border = "rounded",
-        title = " Search & Replace ",
-        title_pos = "center",
-      })
+        local win = vim.api.nvim_open_win(buf, true, {
+          relative = "editor",
+          width = width,
+          height = height,
+          row = math.floor((vim.o.lines - height) / 2),
+          col = math.floor((vim.o.columns - width) / 2),
+          style = "minimal",
+          border = "rounded",
+          title = " Search & Replace ",
+          title_pos = "center",
+        })
 
-      vim.wo[win].winblend = 0
-      vim.wo[win].winhighlight = table.concat({
-        "Normal:GrugFarFloat",
-        "NormalFloat:GrugFarFloat",
-        "EndOfBuffer:GrugFarFloat",
-        "FloatBorder:GrugFarBorder",
-        "FloatTitle:GrugFarTitle",
-      }, ",")
+        vim.wo[win].winblend = 0
+        vim.wo[win].winhighlight = table.concat({
+          "Normal:GrugFarFloat",
+          "NormalFloat:GrugFarFloat",
+          "EndOfBuffer:GrugFarFloat",
+          "FloatBorder:GrugFarBorder",
+          "FloatTitle:GrugFarTitle",
+        }, ",")
 
-      require("grug-far").open({
-        windowCreationCommand = "enew",
-        transient = true,
-        prefills = prefills,
-      })
+        require("grug-far").open({
+          windowCreationCommand = "enew",
+          transient = true,
+          prefills = prefills,
+        })
 
-      vim.api.nvim_create_autocmd("WinClosed", {
-        pattern = tostring(win),
-        once = true,
-        callback = function()
-          if vim.api.nvim_buf_is_valid(buf) then
-            pcall(vim.api.nvim_buf_delete, buf, { force = true })
-          end
-        end,
-      })
-    end
-  '';
+        vim.api.nvim_create_autocmd("WinClosed", {
+          pattern = tostring(win),
+          once = true,
+          callback = function()
+            if vim.api.nvim_buf_is_valid(buf) then
+              pcall(vim.api.nvim_buf_delete, buf, { force = true })
+            end
+          end,
+        })
+      end
+    '';
+  };
 in
 {
   plugins.grug-far = {
     enable = true;
+
+    lazyLoad.settings = {
+      cmd = [
+        "GrugFar"
+      ];
+
+      keys = [
+        {
+          __unkeyed-1 = "<leader>sr";
+          __unkeyed-2 = openFloat "{}";
+          mode = "n";
+          desc = "Search and replace in repo";
+          silent = true;
+        }
+        {
+          __unkeyed-1 = "<leader>sb";
+          __unkeyed-2 = openFloat ''{ paths = vim.fn.expand("%") }'';
+          mode = "n";
+          desc = "Search and replace in buffer";
+          silent = true;
+        }
+      ];
+    };
 
     settings = {
       engine.ripgrep = {
@@ -160,27 +185,6 @@ in
       };
     };
   };
-
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>sr";
-      action.__raw = openFloat "{}";
-      options = {
-        desc = "Search and replace in repo";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>sb";
-      action.__raw = openFloat ''{ paths = vim.fn.expand("%") }'';
-      options = {
-        desc = "Search and replace in buffer";
-        silent = true;
-      };
-    }
-  ];
 
   plugins.which-key.settings.spec = [
     {
