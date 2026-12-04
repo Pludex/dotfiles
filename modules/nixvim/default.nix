@@ -10,6 +10,7 @@
       ./diagnostic.nix
       ./keymaps.nix
       ./options.nix
+      ./modules/maps.nix
     ];
   };
 
