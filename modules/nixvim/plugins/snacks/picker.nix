@@ -1,4 +1,13 @@
 { base, ... }:
+let
+  openPicker = source: {
+    __raw = ''
+      function()
+        require("snacks").picker({ source = "${source}" })
+      end
+    '';
+  };
+in
 {
   plugins.snacks = {
     enable = true;
@@ -42,7 +51,6 @@
           Hint = base.glyphs.level.hint;
           Info = base.glyphs.level.info;
         };
-
       };
 
       formatters = {
@@ -66,16 +74,16 @@
         input = {
           keys = {
             "<A-a>".__raw = ''{ "cancel", mode = { "i", "n" } }'';
-            "<A-w>".__raw = ''{ "cancel", mode = { "i", "n" }, }'';
-            "<A-s>".__raw = ''{ "bufdelete", mode = { "i", "n" }, }'';
+            "<A-w>".__raw = ''{ "cancel", mode = { "i", "n" } }'';
+            "<A-s>".__raw = ''{ "bufdelete", mode = { "i", "n" } }'';
           };
         };
         list = {
           keys = {
-            "<A-a>".__raw = ''{ "cancel", mode = { "i", "n" }, }'';
-            "<A-w>".__raw = ''{ "cancel", mode = { "i", "n" }, }'';
-            "<A-s>".__raw = ''{ "bufdelete", mode = { "i", "n" }, }'';
-            "s".__raw = ''{ "bufdelete", mode = { "n" }, }'';
+            "<A-a>".__raw = ''{ "cancel", mode = { "i", "n" } }'';
+            "<A-w>".__raw = ''{ "cancel", mode = { "i", "n" } }'';
+            "<A-s>".__raw = ''{ "bufdelete", mode = { "i", "n" } }'';
+            "s".__raw = ''{ "bufdelete", mode = { "n" } }'';
           };
         };
       };
@@ -94,31 +102,79 @@
           hidden = true;
           ignored = true;
         };
+
+        grep = {
+          enabled = true;
+          hidden = true;
+        };
+
+        git_status = {
+          enabled = true;
+        };
+
+        diagnostics_buffer = {
+          enabled = true;
+        };
       };
+
       exclude = base.ignores;
     };
+  };
 
-    keymaps = [
-      {
-        mode = "n";
-        key = "<A-a>";
-        action.__raw = ''
+  maps.n = {
+    "<A-a>" = {
+      # Fast file finder with Alt+a matching picker cancel shortcut
+      desc = "Find files";
+      icon = "󰈞 ";
+      action = openPicker "files";
+    };
+    "<A-w>" = {
+      # Quick buffer switcher with Alt+w matching picker cancel shortcut
+      desc = "List buffers";
+      icon = "󰈙 ";
+      action = openPicker "buffers";
+    };
+    "<leader><leader>" = {
+      # Blended smart picker combining recent files, buffers, and project files
+      desc = "Smart picker";
+      icon = "󰥨 ";
+      action = openPicker "smart";
+    };
+    "<leader>fg" = {
+      # Live text search across the workspace using ripgrep
+      desc = "Grep workspace";
+      icon = "󰱽 ";
+      action = openPicker "grep";
+    };
+    "<leader>fr" = {
+      # Reopen the most recently used picker state
+      desc = "Resume last picker";
+      icon = "󰁯 ";
+      action = {
+        __raw = ''
           function()
-            Snacks.picker({ source = "files" })
+            require("snacks").picker.resume()
           end
         '';
-        options.desc = "Find Files";
-      }
-      {
-        mode = "n";
-        key = "<A-w>";
-        action.__raw = ''
-          function()
-            Snacks.picker({ source = "buffers" })
-          end
-        '';
-        options.desc = "List Buffers";
-      }
-    ];
+      };
+    };
+    "<leader>gb" = {
+      # Inspect modified and untracked files in git_status picker
+      desc = "Picker git status";
+      icon = "󰊢 ";
+      action = openPicker "git_status";
+    };
+    "<leader>fd" = {
+      # Browse diagnostics scoped to the current buffer
+      desc = "Buffer diagnostics";
+      icon = "󰒡 ";
+      action = openPicker "diagnostics_buffer";
+    };
+    "<leader>fs" = {
+      # Jump to symbols inside the current buffer via LSP document_symbols
+      desc = "Document symbols";
+      icon = "󰠱 ";
+      action = openPicker "lsp_symbols";
+    };
   };
 }
