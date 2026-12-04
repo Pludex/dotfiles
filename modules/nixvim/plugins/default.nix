@@ -40,6 +40,7 @@ in
       snacks-notifier = ./snacks/notifier.nix;
       snacks-picker = ./snacks/picker.nix;
       suda = ./suda;
+      surround = ./surround;
       telescope = ./telescope;
       toggleterm = ./toggleterm;
       treesitter-context = ./treesitter-context;
@@ -147,6 +148,10 @@ in
     diagnostics = {
       trouble = plugin "trouble";
     };
+
+    surround = {
+      surround = plugin "surround";
+    };
   };
 
   defaults.tools.nixvim = {
@@ -171,5 +176,6 @@ in
     sudo-write = "suda";
     terminal = "toggleterm";
     diagnostics = "trouble";
+    surround = "surround";
   };
 }
