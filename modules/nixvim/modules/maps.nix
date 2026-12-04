@@ -2,7 +2,59 @@
 let
   inherit (lib) mkOption types;
 
-  normalizeKey = lib.replaceStrings [ "<LEADER>" "<Leader>" ] [ "<leader>" "<leader>" ];
+  modifierNames = {
+    A = "M";
+    Alt = "M";
+    M = "M";
+    C = "C";
+    Ctrl = "C";
+    S = "S";
+    Shift = "S";
+    D = "D";
+    Cmd = "D";
+  };
+
+  modifierOrder = [
+    "C"
+    "M"
+    "S"
+    "D"
+  ];
+
+  # Canonical form so equivalent spellings collide: <Leader>/<LEADER> -> <leader>,
+  # <A-x>/<Alt-x> -> <M-x>, <C-A> -> <C-a>, <CR>/<cr> -> <cr>, and modifier order is fixed.
+  # Keys outside <...> and keys with unknown modifiers are returned unchanged.
+  normalizeKey =
+    key:
+    let
+      m = builtins.match "<(.+)>" key;
+    in
+    if m == null then
+      key
+    else
+      let
+        body = builtins.head m;
+        isDashKey = body == "-" || lib.hasSuffix "--" body;
+        parts = lib.splitString "-" body;
+        name = if isDashKey then "-" else lib.last parts;
+        rawMods = if isDashKey then lib.filter (x: x != "") parts else lib.init parts;
+        knownMods = lib.all (x: modifierNames ? ${x}) rawMods;
+        mods = lib.filter (x: lib.elem x (map (r: modifierNames.${r}) rawMods)) modifierOrder;
+        lname = lib.toLower name;
+        keyName =
+          if lname == "leader" then
+            "leader"
+          else if builtins.stringLength name == 1 then
+            (if lib.elem "C" mods then lib.toLower name else name)
+          else
+            lname;
+      in
+      if !knownMods then
+        key
+      else if keyName == "leader" then
+        "<leader>"
+      else
+        "<" + lib.concatStrings (map (x: x + "-") mods) + keyName + ">";
 
   keymapType = types.submodule {
     options = {
