@@ -45,6 +45,7 @@
           parsers = [ "css" ];
         };
 
+        # Render inline virtualtext swatches instead of mutating text background directly
         mode = "virtualtext";
         virtualtext = "  ";
         virtualtext_inline = true;
@@ -54,28 +55,11 @@
     };
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>uc";
-      action = "<CMD>ColorizerToggle<CR>";
-      options = {
-        desc = "Toggle Colorizer";
-        silent = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>u";
-      group = "UI / Toggle";
-      icon = "󰙵 ";
-    }
-    {
-      __unkeyed-1 = "<leader>uc";
+  maps.n = {
+    "<leader>uc" = {
       desc = "Toggle Colorizer";
       icon = " ";
-    }
-  ];
+      action = "<CMD>ColorizerToggle<CR>";
+    };
+  };
 }
