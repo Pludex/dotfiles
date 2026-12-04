@@ -12,7 +12,14 @@
     {
       mode = "n";
       key = "<leader>W";
-      action = "<CMD>SudaWrite<CR>";
+      action.__raw = ''
+        function()
+          pcall(function()
+            require("lz.n").trigger_load("vim-suda")
+          end)
+          vim.cmd("SudaWrite")
+        end
+      '';
       options = {
         desc = "Sudo write file";
         silent = true;
