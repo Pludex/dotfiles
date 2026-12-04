@@ -1,10 +1,27 @@
 { base, ... }:
+let
+  leetcodeArg = "leetcode.nvim";
+in
 {
-  plugins.nui.enable = true;
+  plugins.nui = {
+    enable = true;
+    lazyLoad.settings.lazy = true;
+  };
 
   plugins.leetcode = {
     enable = true;
+
+    lazyLoad.settings = {
+      cmd = [ "Leet" ];
+      before.__raw = ''
+        function()
+          require("lz.n").trigger_load("nui.nvim")
+        end
+      '';
+    };
+
     settings = {
+      arg = leetcodeArg;
       lang = "cpp";
 
       storage = {
@@ -64,10 +81,17 @@
     };
   };
 
-  # autoCmd = [ {
-  #     event = "VimEnter";
-  #     command = "Leet";
-  #     once = true;
+  # autoCmd = [
+  #   {
+  #     # Auto-trigger leetcode.nvim only when launched via `nvim leetcode.nvim`
+  #     event = [ "VimEnter" ];
+  #     callback.__raw = ''
+  #       function()
+  #         if vim.fn.argc() == 1 and vim.fn.argv(0) == "${leetcodeArg}" then
+  #           require("lz.n").trigger_load("leetcode.nvim")
+  #         end
+  #       end
+  #     '';
   #   }
   # ];
 }
