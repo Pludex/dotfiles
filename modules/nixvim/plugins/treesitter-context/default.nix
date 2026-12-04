@@ -27,38 +27,26 @@
     };
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "[c";
-      action.__raw = ''
-        function()
-          require("treesitter-context").go_to_context(vim.v.count1)
-        end
-      '';
-      options = {
-        desc = "Jump to context";
-        silent = true;
+  maps.n = {
+    "[c" = {
+      # Jump upward to the enclosing context header respecting count1
+      desc = "Jump to context";
+      icon = "󰄿 ";
+      action = {
+        __raw = ''
+          function()
+            require("treesitter-context").go_to_context(vim.v.count1)
+          end
+        '';
       };
-    }
-    {
-      mode = "n";
-      key = "<leader>ut";
-      action = "<CMD>TSContextToggle<CR>";
-      options = {
-        desc = "Toggle Treesitter context";
-        silent = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>ut";
+    };
+    "<leader>ut" = {
+      # Toggle sticky Treesitter context headers on and off
       desc = "Toggle Treesitter context";
       icon = "󰙅 ";
-    }
-  ];
+      action = "<CMD>TSContextToggle<CR>";
+    };
+  };
 
   highlight = {
     TreesitterContext = {

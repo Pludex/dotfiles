@@ -67,49 +67,153 @@
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>c";
-      group = "Code";
-      icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>ca";
-      desc = "Code action";
-      icon = "󰌵 ";
-      mode = [
-        "n"
-        "v"
+  maps.n = {
+    "gd" = {
+      desc = "Goto definition";
+      icon = "󰆦 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "gd"
       ];
-    }
-    {
-      __unkeyed-1 = "<leader>cr";
+    };
+    "gD" = {
+      desc = "Goto declaration";
+      icon = "󰆦 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "gD"
+      ];
+    };
+    "gi" = {
+      desc = "Goto implementation";
+      icon = "󰡱 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "gi"
+      ];
+    };
+    "gy" = {
+      # Tracked alongside native motions so type-definition lookup stays registered
+      desc = "Goto type definition";
+      icon = "󰜁 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "gy"
+      ];
+    };
+    "gr" = {
+      desc = "Goto references";
+      icon = "󰈇 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "gr"
+      ];
+    };
+    "K" = {
+      desc = "Hover documentation";
+      icon = "󰋖 ";
+      hidden = true;
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "K"
+      ];
+    };
+    "<F2>" = {
       desc = "Rename symbol";
       icon = "󰑕 ";
-    }
-    {
-      __unkeyed-1 = "gd";
-      desc = "Goto definition";
-    }
-    {
-      __unkeyed-1 = "gD";
-      desc = "Goto declaration";
-    }
-    {
-      __unkeyed-1 = "gi";
-      desc = "Goto implementation";
-    }
-    {
-      __unkeyed-1 = "gy";
-      desc = "Goto type definition";
-    }
-    {
-      __unkeyed-1 = "gr";
-      desc = "Goto references";
-    }
-    {
-      __unkeyed-1 = "gl";
+      hidden = true;
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "<F2>"
+      ];
+    };
+    "<leader>cr" = {
+      desc = "Rename symbol";
+      icon = "󰑕 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "<leader>cr"
+      ];
+    };
+    "<F4>" = {
+      desc = "Code action";
+      icon = "󰌵 ";
+      hidden = true;
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "<F4>"
+      ];
+    };
+    "<leader>ca" = {
+      desc = "Code action";
+      icon = "󰌵 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "lspBuf"
+        "<leader>ca"
+      ];
+    };
+    "[d" = {
+      desc = "Prev diagnostic";
+      icon = "󰒮 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "diagnostic"
+        "[d"
+      ];
+    };
+    "]d" = {
+      desc = "Next diagnostic";
+      icon = "󰒭 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "diagnostic"
+        "]d"
+      ];
+    };
+    "gl" = {
       desc = "Line diagnostics";
-    }
-  ];
+      icon = "󰍉 ";
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        "diagnostic"
+        "gl"
+      ];
+    };
+  };
 }

@@ -12,16 +12,30 @@
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>/";
+  maps.n = {
+    "<leader>/" = {
+      # Owned by mini.comment linewise operator/toggle mapping
       desc = "Toggle comment";
       icon = "󰆈 ";
-      mode = [
-        "n"
-        "x"
-        "o"
-      ];
-    }
-  ];
+      managedBy = [ "plugins" "mini" "modules" "comment" "mappings" "comment_line" ];
+    };
+  };
+
+  maps.x = {
+    "<leader>/" = {
+      # Owned by mini.comment visual selection mapping
+      desc = "Toggle comment";
+      icon = "󰆈 ";
+      managedBy = [ "plugins" "mini" "modules" "comment" "mappings" "comment_visual" ];
+    };
+  };
+
+  maps.o = {
+    "<leader>/" = {
+      # Owned by mini.comment textobject mapping for operator-pending mode
+      desc = "Comment textobject";
+      icon = "󰆈 ";
+      managedBy = [ "plugins" "mini" "modules" "comment" "mappings" "textobject" ];
+    };
+  };
 }

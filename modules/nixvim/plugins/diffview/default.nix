@@ -1,13 +1,15 @@
 let
-  toggleDiffview.__raw = ''
-    function()
-      if require("diffview.lib").get_current_view() then
-        vim.cmd("DiffviewClose")
-      else
-        vim.cmd("DiffviewOpen")
+  toggleDiffview = {
+    __raw = ''
+      function()
+        if require("diffview.lib").get_current_view() then
+          vim.cmd("DiffviewClose")
+        else
+          vim.cmd("DiffviewOpen")
+        end
       end
-    end
-  '';
+    '';
+  };
 in
 {
   plugins.diffview = {
@@ -23,6 +25,7 @@ in
         "DiffviewFileHistory"
       ];
 
+      # Keep lazyLoad keys so lz-n triggers plugin loading on first press
       keys = [
         {
           __unkeyed-1 = "<A-g>";
@@ -100,23 +103,28 @@ in
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>gv";
+  maps.n = {
+    "<A-g>" = {
       desc = "Toggle Diffview";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>gh";
-      desc = "Diffview file history";
+      action = toggleDiffview;
+    };
+    "<leader>gv" = {
+      desc = "Toggle Diffview";
+      icon = " ";
+      action = toggleDiffview;
+    };
+    "<leader>gh" = {
+      desc = "Diffview current file history";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>gH";
+      action = "<CMD>DiffviewFileHistory %<CR>";
+    };
+    "<leader>gH" = {
       desc = "Diffview repo history";
       icon = " ";
-    }
-  ];
+      action = "<CMD>DiffviewFileHistory<CR>";
+    };
+  };
 
   highlight = {
     DiffviewNormal.bg = "NONE";

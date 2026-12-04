@@ -1,4 +1,9 @@
 let
+  mkTroubleMap = cmd: desc: icon: {
+    inherit desc icon;
+    action = "<cmd>Trouble ${cmd}<cr>";
+  };
+
   mkTroubleKey = key: cmd: desc: {
     __unkeyed-1 = key;
     __unkeyed-2 = "<cmd>Trouble ${cmd}<cr>";
@@ -29,6 +34,7 @@ in
   plugins.trouble = {
     enable = true;
 
+    # Keep lazyLoad keys so lz-n triggers plugin loading on first press
     lazyLoad.settings = {
       cmd = [ "Trouble" ];
 
@@ -127,6 +133,41 @@ in
     };
   };
 
+  maps.n = {
+    "<leader>xx" = mkTroubleMap "diagnostics toggle" "Workspace diagnostics" " ";
+    "<leader>xb" = mkTroubleMap "diagnostics toggle filter.buf=0" "Buffer diagnostics" "󰈙 ";
+    "<leader>xs" = mkTroubleMap "symbols toggle" "Symbols" "󰘧 ";
+    "<leader>xr" = mkTroubleMap "lsp_references toggle" "LSP references" "󰌹 ";
+    "<leader>xd" = mkTroubleMap "lsp_definitions toggle" "LSP definitions" "󰊕 ";
+    "<leader>xl" = mkTroubleMap "loclist toggle" "Location list" "󰉍 ";
+    "<leader>xq" = mkTroubleMap "qflist toggle" "Quickfix list" "󰁨 ";
+
+    "]x" = {
+      # Jump to the next Trouble entry while skipping group headers
+      desc = "Next Trouble item";
+      icon = "󰄼 ";
+      action = {
+        __raw = ''
+          function()
+            require("trouble").next({ skip_groups = true, jump = true })
+          end
+        '';
+      };
+    };
+    "[x" = {
+      # Jump to the previous Trouble entry while skipping group headers
+      desc = "Previous Trouble item";
+      icon = "󰄿 ";
+      action = {
+        __raw = ''
+          function()
+            require("trouble").prev({ skip_groups = true, jump = true })
+          end
+        '';
+      };
+    };
+  };
+
   highlight = {
     TroubleNormal = {
       bg = "NONE";
@@ -146,47 +187,4 @@ in
       bg = "NONE";
     };
   };
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>x";
-      group = "Diagnostics / Trouble";
-      icon = "󰒡 ";
-    }
-    {
-      __unkeyed-1 = "<leader>xx";
-      desc = "Workspace diagnostics";
-      icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>xb";
-      desc = "Buffer diagnostics";
-      icon = "󰈙 ";
-    }
-    {
-      __unkeyed-1 = "<leader>xs";
-      desc = "Symbols";
-      icon = "󰘧 ";
-    }
-    {
-      __unkeyed-1 = "<leader>xr";
-      desc = "LSP references";
-      icon = "󰌹 ";
-    }
-    {
-      __unkeyed-1 = "<leader>xd";
-      desc = "LSP definitions";
-      icon = "󰊕 ";
-    }
-    {
-      __unkeyed-1 = "<leader>xl";
-      desc = "Location list";
-      icon = "󰉍 ";
-    }
-    {
-      __unkeyed-1 = "<leader>xq";
-      desc = "Quickfix list";
-      icon = "󰁨 ";
-    }
-  ];
 }

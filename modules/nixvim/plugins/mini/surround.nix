@@ -11,60 +11,51 @@
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "s";
-      group = "Surround";
-      icon = "󰅪 ";
-      mode = [
-        "n"
-        "x"
-      ];
-    }
-    {
-      __unkeyed-1 = "sa";
+  maps.n = {
+    "sa" = {
+      # Owned by mini.surround operator mapping in normal mode
       desc = "Add surrounding";
       icon = "󰐕 ";
-      mode = [
-        "n"
-        "x"
-      ];
-    }
-    {
-      __unkeyed-1 = "sd";
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "add" ];
+    };
+    "sd" = {
       desc = "Delete surrounding";
       icon = "󰍴 ";
-      mode = "n";
-    }
-    {
-      __unkeyed-1 = "sr";
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "delete" ];
+    };
+    "sr" = {
       desc = "Replace surrounding";
       icon = "󰑕 ";
-      mode = "n";
-    }
-    {
-      __unkeyed-1 = "sf";
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "replace" ];
+    };
+    "sf" = {
       desc = "Find surrounding right";
       icon = "󰍉 ";
-      mode = "n";
-    }
-    {
-      __unkeyed-1 = "sF";
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "find" ];
+    };
+    "sF" = {
       desc = "Find surrounding left";
       icon = "󰍉 ";
-      mode = "n";
-    }
-    {
-      __unkeyed-1 = "sh";
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "find_left" ];
+    };
+    "sh" = {
       desc = "Highlight surrounding";
       icon = "󰸱 ";
-      mode = "n";
-    }
-    {
-      __unkeyed-1 = "sn";
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "highlight" ];
+    };
+    "sn" = {
       desc = "Update n_lines surrounding";
       icon = "󰕌 ";
-      mode = "n";
-    }
-  ];
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "update_n_lines" ];
+    };
+  };
+
+  maps.x = {
+    "sa" = {
+      # Owned by mini.surround visual selection mapping
+      desc = "Add surrounding";
+      icon = "󰐕 ";
+      managedBy = [ "plugins" "mini" "modules" "surround" "mappings" "add" ];
+    };
+  };
 }

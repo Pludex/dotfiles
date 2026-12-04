@@ -43,45 +43,35 @@
     };
   };
 
-  keymaps = [
-    {
-      mode = [
-        "n"
-        "v"
-      ];
-      key = "<leader>e";
-      action = "<CMD>Yazi<CR>";
-      options = {
-        desc = "Open Yazi (current file)";
-        silent = true;
-      };
-    }
-    {
-      mode = [
-        "n"
-        "v"
-      ];
-      key = "<leader>E";
-      action = "<CMD>Yazi cwd<CR>";
-      options = {
-        desc = "Open Yazi (cwd)";
-        silent = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>e";
+  maps.n = {
+    "<leader>e" = {
+      # Open Yazi focused on the current file in normal mode
       desc = "Open Yazi (current file)";
       icon = "󰇥 ";
-    }
-    {
-      __unkeyed-1 = "<leader>E";
+      action = "<CMD>Yazi<CR>";
+    };
+    "<leader>E" = {
+      # Open Yazi rooted at the current working directory in normal mode
       desc = "Open Yazi (cwd)";
       icon = "󰉋 ";
-    }
-  ];
+      action = "<CMD>Yazi cwd<CR>";
+    };
+  };
+
+  maps.v = {
+    "<leader>e" = {
+      # Open Yazi focused on the current file in visual mode
+      desc = "Open Yazi (current file)";
+      icon = "󰇥 ";
+      action = "<CMD>Yazi<CR>";
+    };
+    "<leader>E" = {
+      # Open Yazi rooted at the current working directory in visual mode
+      desc = "Open Yazi (cwd)";
+      icon = "󰉋 ";
+      action = "<CMD>Yazi cwd<CR>";
+    };
+  };
 
   highlight = {
     YaziFloat = {

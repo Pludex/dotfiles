@@ -1,3 +1,15 @@
+let
+  scrollLspDoc = delta: {
+    __raw = ''
+      function()
+        -- Fall back to default scroll key when no floating LSP doc is active
+        if not require("noice.lsp").scroll(${toString delta}) then
+          return "${if delta > 0 then "<C-f>" else "<C-b>"}"
+        end
+      end
+    '';
+  };
+in
 {
   plugins.nui.enable = true;
   plugins.lz-n.enable = true;
@@ -399,127 +411,75 @@
     };
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>nl";
-      action = "<CMD>Noice last<CR>";
-      options = {
-        desc = "Noice last message";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>ne";
-      action = "<CMD>Noice errors<CR>";
-      options = {
-        desc = "Noice errors";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>nh";
-      action = "<CMD>Noice history<CR>";
-      options = {
-        desc = "Noice history";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>nd";
-      action = "<CMD>Noice dismiss<CR>";
-      options = {
-        desc = "Noice dismiss";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>na";
-      action = "<CMD>Noice all<CR>";
-      options = {
-        desc = "Noice all messages";
-        silent = true;
-      };
-    }
-    {
-      mode = [
-        "n"
-        "i"
-        "s"
-      ];
-      key = "<C-f>";
-      action.__raw = ''
-        function()
-          -- Fall back to default <C-f> when no floating LSP doc is active
-          if not require("noice.lsp").scroll(4) then
-            return "<C-f>"
-          end
-        end
-      '';
-      options = {
-        desc = "Scroll forward in LSP doc";
-        silent = true;
-        expr = true;
-      };
-    }
-    {
-      mode = [
-        "n"
-        "i"
-        "s"
-      ];
-      key = "<C-b>";
-      action.__raw = ''
-        function()
-          if not require("noice.lsp").scroll(-4) then
-            return "<C-b>"
-          end
-        end
-      '';
-      options = {
-        desc = "Scroll backward in LSP doc";
-        silent = true;
-        expr = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>n";
-      group = "Noice UI";
-      icon = "󰂚 ";
-    }
-    {
-      __unkeyed-1 = "<leader>nl";
+  maps.n = {
+    "<leader>nl" = {
       desc = "Last message";
       icon = "󰍡 ";
-    }
-    {
-      __unkeyed-1 = "<leader>ne";
+      action = "<CMD>Noice last<CR>";
+    };
+    "<leader>ne" = {
       desc = "Noice errors";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>nh";
+      action = "<CMD>Noice errors<CR>";
+    };
+    "<leader>nh" = {
       desc = "Noice history";
       icon = "󰋚 ";
-    }
-    {
-      __unkeyed-1 = "<leader>nd";
+      action = "<CMD>Noice history<CR>";
+    };
+    "<leader>nd" = {
       desc = "Dismiss Noice";
       icon = "󰎟 ";
-    }
-    {
-      __unkeyed-1 = "<leader>na";
+      action = "<CMD>Noice dismiss<CR>";
+    };
+    "<leader>na" = {
       desc = "All messages";
       icon = "󰎟 ";
-    }
-  ];
+      action = "<CMD>Noice all<CR>";
+    };
+    "<C-f>" = {
+      desc = "Scroll forward in LSP doc";
+      icon = "󰁅 ";
+      expr = true;
+      action = scrollLspDoc 4;
+    };
+    "<C-b>" = {
+      desc = "Scroll backward in LSP doc";
+      icon = "󰁝 ";
+      expr = true;
+      action = scrollLspDoc (-4);
+    };
+  };
+
+  maps.i = {
+    "<C-f>" = {
+      desc = "Scroll forward in LSP doc";
+      icon = "󰁅 ";
+      expr = true;
+      action = scrollLspDoc 4;
+    };
+    "<C-b>" = {
+      desc = "Scroll backward in LSP doc";
+      icon = "󰁝 ";
+      expr = true;
+      action = scrollLspDoc (-4);
+    };
+  };
+
+  maps.s = {
+    "<C-f>" = {
+      desc = "Scroll forward in LSP doc";
+      icon = "󰁅 ";
+      expr = true;
+      action = scrollLspDoc 4;
+    };
+    "<C-b>" = {
+      desc = "Scroll backward in LSP doc";
+      icon = "󰁝 ";
+      expr = true;
+      action = scrollLspDoc (-4);
+    };
+  };
 
   highlight = {
     NoiceCmdlinePopup.bg = "NONE";

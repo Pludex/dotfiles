@@ -35,6 +35,7 @@ let
           prefills = prefills,
         })
 
+        -- Clean up scratch buffer once the floating window closes
         vim.api.nvim_create_autocmd("WinClosed", {
           pattern = tostring(win),
           once = true,
@@ -57,6 +58,7 @@ in
         "GrugFar"
       ];
 
+      # Keep lazyLoad keys so lz-n triggers plugin loading on first press
       keys = [
         {
           __unkeyed-1 = "<leader>sr";
@@ -186,23 +188,18 @@ in
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>s";
-      group = "Search & Replace";
-      icon = "󰛔 ";
-    }
-    {
-      __unkeyed-1 = "<leader>sr";
+  maps.n = {
+    "<leader>sr" = {
       desc = "Search and replace in repo";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>sb";
+      action = openFloat "{}";
+    };
+    "<leader>sb" = {
       desc = "Search and replace in buffer";
       icon = "󰈙 ";
-    }
-  ];
+      action = openFloat ''{ paths = vim.fn.expand("%") }'';
+    };
+  };
 
   highlight = {
     GrugFarFloat.bg = "NONE";

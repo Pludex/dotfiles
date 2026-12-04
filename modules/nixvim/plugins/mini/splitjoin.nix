@@ -1,18 +1,19 @@
 {
   plugins.mini.modules.splitjoin = {
     mappings = {
+      # Keep single toggle mapping active and disable separate split/join keys
       toggle = "gS";
       split = "";
       join = "";
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "gS";
+  maps.n = {
+    "gS" = {
+      # Owned by mini.splitjoin toggle mapping
       desc = "Split or join block/args";
       icon = "󰤼 ";
-      mode = "n";
-    }
-  ];
+      managedBy = [ "plugins" "mini" "modules" "splitjoin" "mappings" "toggle" ];
+    };
+  };
 }

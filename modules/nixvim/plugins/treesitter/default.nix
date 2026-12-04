@@ -27,24 +27,61 @@
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<C-space>";
-      desc = "Increment treesitter selection";
-      mode = [
-        "n"
-        "x"
+  maps.n = {
+    "<C-space>" = {
+      # Owned by treesitter incremental_selection.keymaps.init_selection
+      desc = "Initialize treesitter selection";
+      icon = "󰅴 ";
+      managedBy = [
+        "plugins"
+        "treesitter"
+        "settings"
+        "incremental_selection"
+        "keymaps"
+        "init_selection"
       ];
-    }
-    {
-      __unkeyed-1 = "<BS>";
+    };
+  };
+
+  maps.x = {
+    "<C-space>" = {
+      # Owned by treesitter incremental_selection.keymaps.node_incremental
+      desc = "Increment treesitter selection";
+      icon = "󰅴 ";
+      managedBy = [
+        "plugins"
+        "treesitter"
+        "settings"
+        "incremental_selection"
+        "keymaps"
+        "node_incremental"
+      ];
+    };
+    "<BS>" = {
+      # Owned by treesitter incremental_selection.keymaps.node_decremental
       desc = "Decrement treesitter selection";
-      mode = "x";
-    }
-    {
-      __unkeyed-1 = "g<CR>";
+      icon = "󰌍 ";
+      managedBy = [
+        "plugins"
+        "treesitter"
+        "settings"
+        "incremental_selection"
+        "keymaps"
+        "node_decremental"
+      ];
+    };
+    "g<CR>" = {
+      # Owned by treesitter incremental_selection.keymaps.scope_incremental
       desc = "Increment treesitter scope";
-      mode = "x";
-    }
-  ];
+      icon = "󰅴 ";
+      managedBy = [
+        "plugins"
+        "treesitter"
+        "settings"
+        "incremental_selection"
+        "keymaps"
+        "scope_incremental"
+      ];
+    };
+  };
 }

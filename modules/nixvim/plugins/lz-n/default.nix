@@ -12,28 +12,12 @@
     };
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>pl";
-      action = "<CMD>LzN<CR>";
-      options = {
-        silent = true;
-        desc = "Inspect lz-n lazy-loaded plugins";
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>p";
-      group = "Plugins / Packages";
-      icon = "󰏗 ";
-    }
-    {
-      __unkeyed-1 = "<leader>pl";
-      desc = "Inspect lz-n status";
+  maps.n = {
+    "<leader>pl" = {
+      # Open the lz-n status buffer to inspect loaded and pending lazy plugins
+      desc = "Inspect lz-n lazy-loaded plugins";
       icon = "󱐋 ";
-    }
-  ];
+      action = "<CMD>LzN<CR>";
+    };
+  };
 }

@@ -242,6 +242,15 @@ in
     };
   };
 
+  maps.n = {
+    "<leader>fe" = {
+      # Toggle the Neo-tree sidebar explorer
+      desc = "Toggle Neo-tree";
+      icon = "󰙅 ";
+      action = "<CMD>Neotree toggle<CR>";
+    };
+  };
+
   autoCmd = [
     {
       # Re-anchor and restore width for neo-tree sidebar without re-entrant loops
@@ -278,31 +287,6 @@ in
           end
         end
       '';
-    }
-  ];
-
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>fe";
-      action = "<CMD>Neotree toggle<CR>";
-      options = {
-        silent = true;
-        desc = "Toggle Neo-tree";
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>f";
-      group = "Find / Files";
-      icon = "󰈞 ";
-    }
-    {
-      __unkeyed-1 = "<leader>fe";
-      desc = "Toggle Neo-tree";
-      icon = "󰙅 ";
     }
   ];
 

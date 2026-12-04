@@ -42,76 +42,37 @@
     }
   ];
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "<C-;>";
-      action = "<CMD>LazyGit<CR>";
-      options = {
-        desc = "LazyGit";
-        silent = true;
-      };
-    }
-    {
-      mode = "t";
-      key = "<C-;>";
-      action = "q";
-      options = {
-        desc = "Close LazyGit";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gg";
-      action = "<CMD>LazyGit<CR>";
-      options = {
-        desc = "LazyGit";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gf";
-      action = "<CMD>LazyGitFilterCurrentFile<CR>";
-      options = {
-        desc = "LazyGit current file history";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gc";
-      action = "<CMD>LazyGitFilter<CR>";
-      options = {
-        desc = "LazyGit commits";
-        silent = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>g";
-      group = "Git";
-      icon = "󰊢 ";
-    }
-    {
-      __unkeyed-1 = "<leader>gg";
+  maps.n = {
+    "<C-;>" = {
       desc = "LazyGit";
       icon = "󰊢 ";
-    }
-    {
-      __unkeyed-1 = "<leader>gf";
+      action = "<CMD>LazyGit<CR>";
+    };
+    "<leader>gg" = {
+      desc = "LazyGit";
+      icon = "󰊢 ";
+      action = "<CMD>LazyGit<CR>";
+    };
+    "<leader>gf" = {
       desc = "Current file history";
       icon = "󰋚 ";
-    }
-    {
-      __unkeyed-1 = "<leader>gc";
+      action = "<CMD>LazyGitFilterCurrentFile<CR>";
+    };
+    "<leader>gc" = {
       desc = "Project commits";
       icon = " ";
-    }
-  ];
+      action = "<CMD>LazyGitFilter<CR>";
+    };
+  };
+
+  maps.t = {
+    "<C-;>" = {
+      # Send 'q' into the lazygit terminal buffer to exit cleanly
+      desc = "Close LazyGit";
+      icon = "󰅖 ";
+      action = "q";
+    };
+  };
 
   highlight = {
     LazyGitFloat.bg = "NONE";

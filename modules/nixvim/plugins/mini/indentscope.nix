@@ -38,38 +38,50 @@
     };
   };
 
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "ii";
-      desc = "Inner indent scope";
-      icon = "󰉺 ";
-      mode = [
-        "o"
-        "x"
-      ];
-    }
-    {
-      __unkeyed-1 = "ai";
-      desc = "Around indent scope (with border)";
-      icon = "󰉺 ";
-      mode = [
-        "o"
-        "x"
-      ];
-    }
-    {
-      __unkeyed-1 = "[i";
+  maps.n = {
+    "[i" = {
+      # Jump to the top line of the current indentation scope
       desc = "Jump to top of indent scope";
       icon = "󰄿 ";
-      mode = "n";
-    }
-    {
-      __unkeyed-1 = "]i";
+      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "goto_top" ];
+    };
+    "]i" = {
+      # Jump to the bottom line of the current indentation scope
       desc = "Jump to bottom of indent scope";
       icon = "󰄼 ";
-      mode = "n";
-    }
-  ];
+      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "goto_bottom" ];
+    };
+  };
+
+  maps.o = {
+    "ii" = {
+      # Inner indentation scope textobject for operator-pending mode
+      desc = "Inner indent scope";
+      icon = "󰉺 ";
+      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope" ];
+    };
+    "ai" = {
+      # Outer indentation scope textobject including border lines
+      desc = "Around indent scope (with border)";
+      icon = "󰉺 ";
+      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope_with_border" ];
+    };
+  };
+
+  maps.x = {
+    "ii" = {
+      # Inner indentation scope selection in visual mode
+      desc = "Inner indent scope";
+      icon = "󰉺 ";
+      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope" ];
+    };
+    "ai" = {
+      # Outer indentation scope selection including border lines in visual mode
+      desc = "Around indent scope (with border)";
+      icon = "󰉺 ";
+      managedBy = [ "plugins" "mini" "modules" "indentscope" "mappings" "object_scope_with_border" ];
+    };
+  };
 
   # Disable indentscope in non-code buffers (dashboards, terminals, popups, file trees)
   autoCmd = [

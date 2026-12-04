@@ -55,82 +55,58 @@
     };
   };
 
-  plugins.which-key = {
-    enable = true;
-    settings.spec = [
-      {
-        __unkeyed-1 = "<leader>t";
-        group = "Terminal FX";
-        icon = {
-          icon = "󰆍";
-          color = "cyan";
-        };
-      }
-      {
-        __unkeyed-1 = "<leader>tf";
-        __unkeyed-2 = "<cmd>ToggleTerm direction=float<cr>";
-        desc = "Float terminal";
-        icon = {
-          icon = "";
-          color = "purple";
-        };
-      }
-      {
-        __unkeyed-1 = "<leader>th";
-        __unkeyed-2 = "<cmd>ToggleTerm size=16 direction=horizontal<cr>";
-        desc = "Horizontal drawer";
-        icon = {
-          icon = "";
-          color = "blue";
-        };
-      }
-      {
-        __unkeyed-1 = "<leader>tv";
-        __unkeyed-2 = "<cmd>ToggleTerm size=65 direction=vertical<cr>";
-        desc = "Vertical split";
-        icon = {
-          icon = "";
-          color = "green";
-        };
-      }
-      {
-        __unkeyed-1 = "t";
-        desc = "Float terminal";
-        mode = "n";
-        icon = {
-          icon = "";
-          color = "purple";
-        };
-      }
-      {
-        __unkeyed-1 = "<C-t>";
-        desc = "Toggle float terminal";
-        mode = [
-          "n"
-          "t"
-        ];
-      }
-    ];
+  maps.n = {
+    "<C-t>" = {
+      # Owned by toggleterm open_mapping option
+      desc = "Toggle float terminal";
+      icon = "󰆍 ";
+      managedBy = [
+        "plugins"
+        "toggleterm"
+        "settings"
+        "open_mapping"
+      ];
+    };
+    "t" = {
+      # Quick single-key launch for floating terminal in normal mode
+      desc = "Float terminal";
+      icon = " ";
+      action = "<cmd>ToggleTerm direction=float<cr>";
+    };
+    "<leader>tf" = {
+      desc = "Float terminal";
+      icon = " ";
+      action = "<cmd>ToggleTerm direction=float<cr>";
+    };
+    "<leader>th" = {
+      desc = "Horizontal drawer";
+      icon = " ";
+      action = "<cmd>ToggleTerm size=16 direction=horizontal<cr>";
+    };
+    "<leader>tv" = {
+      desc = "Vertical split";
+      icon = " ";
+      action = "<cmd>ToggleTerm size=65 direction=vertical<cr>";
+    };
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "t";
-      action = "<cmd>ToggleTerm direction=float<cr>";
-      options = {
-        silent = true;
-        desc = "Open float terminal";
-      };
-    }
-    {
-      mode = "t";
-      key = "<Esc>";
+  maps.t = {
+    "<C-t>" = {
+      # Owned by toggleterm open_mapping option in terminal mode
+      desc = "Toggle float terminal";
+      icon = "󰆍 ";
+      managedBy = [
+        "plugins"
+        "toggleterm"
+        "settings"
+        "open_mapping"
+      ];
+    };
+    "<Esc>" = {
+      # Return to terminal normal mode instead of passing Esc into the shell
+      desc = "Exit terminal insert mode to normal mode";
+      icon = "󰌑 ";
       action = "<C-\\><C-n>";
-      options = {
-        silent = true;
-        desc = "Exit terminal insert mode to normal mode";
-      };
-    }
-  ];
+    };
+  };
 }

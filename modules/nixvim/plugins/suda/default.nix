@@ -8,30 +8,21 @@
     suda_smart_edit = 1;
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>W";
-      action.__raw = ''
-        function()
-          pcall(function()
-            require("lz.n").trigger_load("vim-suda")
-          end)
-          vim.cmd("SudaWrite")
-        end
-      '';
-      options = {
-        desc = "Sudo write file";
-        silent = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>W";
+  maps.n = {
+    "<leader>W" = {
+      # Ensure vim-suda is loaded via lz.n before invoking SudaWrite
       desc = "Sudo write file";
       icon = "󰌾 ";
-    }
-  ];
+      action = {
+        __raw = ''
+          function()
+            pcall(function()
+              require("lz.n").trigger_load("vim-suda")
+            end)
+            vim.cmd("SudaWrite")
+          end
+        '';
+      };
+    };
+  };
 }

@@ -80,61 +80,37 @@
     };
   };
 
+  # Route vim.notify directly to snacks.notifier since noice is disabled here
   extraConfigLua = ''
     vim.notify = require("snacks").notifier.notify
   '';
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>un";
-      action.__raw = ''
-        function()
-          require("snacks").notifier.hide()
-        end
-      '';
-      options = {
-        desc = "Dismiss all notifications";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>nh";
-      action.__raw = ''
-        function()
-          require("snacks").notifier.show_history()
-        end
-      '';
-      options = {
-        desc = "Notification history";
-        silent = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>u";
-      group = "UI / Toggles";
-      icon = "󰙵 ";
-    }
-    {
-      __unkeyed-1 = "<leader>un";
+  maps.n = {
+    "<leader>un" = {
+      # Dismiss all active notification popups
       desc = "Dismiss all notifications";
       icon = "󰎟 ";
-    }
-    {
-      __unkeyed-1 = "<leader>n";
-      group = "Notifications";
-      icon = "󰂚 ";
-    }
-    {
-      __unkeyed-1 = "<leader>nh";
+      action = {
+        __raw = ''
+          function()
+            require("snacks").notifier.hide()
+          end
+        '';
+      };
+    };
+    "<leader>nh" = {
+      # Open the scrollable notification history view
       desc = "Notification history";
       icon = "󰋚 ";
-    }
-  ];
+      action = {
+        __raw = ''
+          function()
+            require("snacks").notifier.show_history()
+          end
+        '';
+      };
+    };
+  };
 
   highlight = {
     SnacksNotifierNormal.bg = "NONE";

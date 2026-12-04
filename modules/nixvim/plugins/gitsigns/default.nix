@@ -68,104 +68,45 @@
     };
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "]h";
+  maps.n = {
+    "]h" = {
+      # Jump to the next modified hunk in the current buffer
+      desc = "Next Git hunk";
+      icon = "󰒭 ";
       action = "<CMD>Gitsigns next_hunk<CR>";
-      options = {
-        desc = "Next Git hunk";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "[h";
+    };
+    "[h" = {
+      # Jump to the previous modified hunk in the current buffer
+      desc = "Prev Git hunk";
+      icon = "󰒮 ";
       action = "<CMD>Gitsigns prev_hunk<CR>";
-      options = {
-        desc = "Prev Git hunk";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gp";
-      action = "<CMD>Gitsigns preview_hunk_inline<CR>";
-      options = {
-        desc = "Preview hunk inline";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gr";
-      action = "<CMD>Gitsigns reset_hunk<CR>";
-      options = {
-        desc = "Reset hunk";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gs";
-      action = "<CMD>Gitsigns stage_hunk<CR>";
-      options = {
-        desc = "Stage hunk";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gb";
-      action = "<CMD>Gitsigns blame_line<CR>";
-      options = {
-        desc = "Blame line popup";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gd";
-      action = "<CMD>Gitsigns diffthis<CR>";
-      options = {
-        desc = "Diff this file";
-        silent = true;
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>g";
-      group = "Git";
-      icon = "󰊢 ";
-    }
-    {
-      __unkeyed-1 = "<leader>gp";
+    };
+    "<leader>gp" = {
       desc = "Preview hunk inline";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>gr";
+      action = "<CMD>Gitsigns preview_hunk_inline<CR>";
+    };
+    "<leader>gr" = {
       desc = "Reset hunk";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>gs";
+      action = "<CMD>Gitsigns reset_hunk<CR>";
+    };
+    "<leader>gs" = {
       desc = "Stage hunk";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>gb";
+      action = "<CMD>Gitsigns stage_hunk<CR>";
+    };
+    "<leader>gb" = {
       desc = "Blame line popup";
       icon = " ";
-    }
-    {
-      __unkeyed-1 = "<leader>gd";
+      action = "<CMD>Gitsigns blame_line<CR>";
+    };
+    "<leader>gd" = {
       desc = "Diff this file";
       icon = " ";
-    }
-  ];
+      action = "<CMD>Gitsigns diffthis<CR>";
+    };
+  };
 
   highlight = {
     GitSignsAdd.bg = "NONE";

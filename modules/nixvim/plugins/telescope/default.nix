@@ -194,71 +194,38 @@ in
     };
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = "<leader>ff";
-      action = "<CMD>Telescope find_files<CR>";
-      options = {
-        silent = true;
-        desc = "Telescope find files";
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>fb";
-      action = "<CMD>Telescope buffers<CR>";
-      options = {
-        silent = true;
-        desc = "Telescope open buffers";
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>fg";
-      action.__raw = ''
-        function()
-          require('telescope').extensions.live_grep_args.live_grep_args()
-        end
-      '';
-      options = {
-        silent = true;
-        desc = "Live grep (args)";
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>fr";
-      action = "<CMD>Telescope oldfiles<CR>";
-      options = {
-        silent = true;
-        desc = "Telescope recent files";
-      };
-    }
-  ];
-
-  plugins.which-key.settings.spec = [
-    {
-      __unkeyed-1 = "<leader>ff";
+  maps.n = {
+    "<leader>ff" = {
+      # Search project files via ripgrep through Telescope
       desc = "Find files";
       icon = "󰈞 ";
-    }
-    {
-      __unkeyed-1 = "<leader>fb";
+      action = "<CMD>Telescope find_files<CR>";
+    };
+    "<leader>fb" = {
+      # Switch across open buffers in a dropdown picker
       desc = "Open buffers";
       icon = "󰈙 ";
-    }
-    {
-      __unkeyed-1 = "<leader>fg";
+      action = "<CMD>Telescope buffers<CR>";
+    };
+    "<leader>fg" = {
+      # Run live grep with argument parsing via live-grep-args extension
       desc = "Live grep (args)";
       icon = "󰱽 ";
-    }
-    {
-      __unkeyed-1 = "<leader>fr";
+      action = {
+        __raw = ''
+          function()
+            require("telescope").extensions.live_grep_args.live_grep_args()
+          end
+        '';
+      };
+    };
+    "<leader>fr" = {
+      # Browse recently opened files from Telescope oldfiles
       desc = "Recent files";
       icon = "󰋚 ";
-    }
-  ];
+      action = "<CMD>Telescope oldfiles<CR>";
+    };
+  };
 
   highlight = {
     TelescopeNormal.bg = "NONE";
