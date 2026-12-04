@@ -1,3 +1,10 @@
+{ lib, ... }:
+let
+  toggleMap = desc: icon: action: {
+    inherit action desc icon;
+    opts = { silent = true; };
+  };
+in
 {
   plugins.auto-save = {
     enable = true;
@@ -18,5 +25,14 @@
       };
       debounce_delay = 1000;
     };
+  };
+
+  maps.n = {
+    "<leader>u" = {
+      action = null;
+      desc = "UI / Toggles";
+      icon = "󰔡 ";
+    };
+    "<leader>us" = toggleMap "Toggle auto-save" "󰆓 " "<cmd>ASToggle<CR>";
   };
 }
