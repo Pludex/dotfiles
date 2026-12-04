@@ -3,10 +3,6 @@
     enable = true;
     setupLspCapabilities = true;
 
-    lazyLoad.settings = {
-      event = [ "InsertEnter" ];
-    };
-
     settings = {
       keymap = {
         preset = "none";
@@ -207,50 +203,104 @@
     "<A-j>" = {
       desc = "Select next completion item";
       icon = "󰒭 ";
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<A-j>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<A-j>"
+      ];
     };
     "<A-k>" = {
       desc = "Select previous completion item";
       icon = "󰒮 ";
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<A-k>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<A-k>"
+      ];
     };
     "<Down>" = {
       desc = "Select next completion item";
       icon = "󰒭 ";
       hidden = true;
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<Down>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<Down>"
+      ];
     };
     "<Up>" = {
       desc = "Select previous completion item";
       icon = "󰒮 ";
       hidden = true;
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<Up>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<Up>"
+      ];
     };
     "<C-u>" = {
       desc = "Scroll completion docs up";
       icon = "󰁝 ";
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<C-u>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<C-u>"
+      ];
     };
     "<C-d>" = {
       desc = "Scroll completion docs down";
       icon = "󰁅 ";
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<C-d>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<C-d>"
+      ];
     };
     "<C-space>" = {
       # Handled directly by blink.cmp keymap table for menu/documentation toggle
       desc = "Toggle completion and docs";
       icon = "󰌌 ";
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<C-space>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<C-space>"
+      ];
     };
     "<C-e>" = {
       desc = "Hide completion menu";
       icon = "󰅖 ";
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<C-e>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<C-e>"
+      ];
     };
     "<Tab>" = {
       desc = "Accept completion item";
       icon = "󰌒 ";
-      managedBy = [ "plugins" "blink-cmp" "settings" "keymap" "<Tab>" ];
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        "<Tab>"
+      ];
     };
   };
 
