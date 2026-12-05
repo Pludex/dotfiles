@@ -2,6 +2,15 @@ let
   openFloat = prefills: {
     __raw = ''
       function()
+        -- Match the plugin name registered in lz.n ("grug-far.nvim")
+        pcall(function()
+          require("lz.n").trigger_load("grug-far.nvim")
+        end)
+
+        if not pcall(require, "grug-far") then
+          pcall(vim.cmd, "packadd grug-far.nvim")
+        end
+
         local width = math.floor(vim.o.columns * 0.82)
         local height = math.floor(vim.o.lines * 0.82)
         local prefills = ${prefills}
@@ -58,21 +67,17 @@ in
         "GrugFar"
       ];
 
-      # Keep lazyLoad keys so lz-n triggers plugin loading on first press
+      # Declare lazy trigger keys for lz-n metadata
       keys = [
         {
           __unkeyed-1 = "<leader>sr";
-          __unkeyed-2 = openFloat "{}";
           mode = "n";
           desc = "Search and replace in repo";
-          silent = true;
         }
         {
           __unkeyed-1 = "<leader>sb";
-          __unkeyed-2 = openFloat ''{ paths = vim.fn.expand("%") }'';
           mode = "n";
           desc = "Search and replace in buffer";
-          silent = true;
         }
       ];
     };
