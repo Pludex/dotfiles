@@ -101,33 +101,36 @@
     neovide_confirm_quit = true;
   };
 
-  keymaps = [
-    {
-      mode = "n";
-      key = ";";
+  maps.n = {
+    ";" = {
+      # Enter command-line mode quickly from normal mode
+      desc = "Command mode";
+      icon = "󰘳 ";
       action = ":";
-    }
-    {
-      mode = "n";
-      key = "<A-=>";
+    };
+    "<A-=>" = {
+      # Increase Neovide background transparency step by step
+      desc = "Increase Neovide opacity";
+      icon = "󱄠 ";
       action = {
         __raw = ''
           function()
-            vim.g.neovide_normal_opacity = math.min(1.0, vim.g.neovide_normal_opacity + 0.05)
+            vim.g.neovide_normal_opacity = math.min(1.0, (vim.g.neovide_normal_opacity or 0.82) + 0.05)
           end
         '';
       };
-    }
-    {
-      mode = "n";
-      key = "<A-->";
+    };
+    "<A-->" = {
+      # Decrease Neovide background transparency down to a readable floor
+      desc = "Decrease Neovide opacity";
+      icon = "󱄡 ";
       action = {
         __raw = ''
           function()
-            vim.g.neovide_normal_opacity = math.max(0.3, vim.g.neovide_normal_opacity - 0.05)
+            vim.g.neovide_normal_opacity = math.max(0.3, (vim.g.neovide_normal_opacity or 0.82) - 0.05)
           end
         '';
       };
-    }
-  ];
+    };
+  };
 }
