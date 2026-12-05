@@ -3,8 +3,7 @@
   base,
   config,
   ...
-}:
-let
+}: let
   base16Scheme = base.base16Scheme;
   palette = base16Scheme.palette;
   navicEnabled = config.plugins.navic.enable or false;
@@ -612,6 +611,49 @@ in
                 local current_tab = vim.fn.tabpagenr()
                 local parts = {}
 
+                local function to_hex(c)
+                  if type(c) == "number" then
+                    return string.format("#%06x", c)
+                  elseif type(c) == "string" and c:match("^#%x%x%x%x%x%x$") then
+                    return c
+                  end
+                  return nil
+                end
+
+                local function get_tabline_bg()
+                  for _, grp in ipairs({ "TabLineFill", "lualine_c_normal" }) do
+                    local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = grp, link = false })
+                    if ok and hl and hl.bg then
+                      local hex = to_hex(hl.bg)
+                      if hex then
+                        return hex
+                      end
+                    end
+                  end
+                  return "NONE"
+                end
+
+                local function get_body_bg(hl_name, fallback_hex)
+                  local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = hl_name, link = false })
+                  if ok and hl and hl.bg then
+                    return to_hex(hl.bg) or fallback_hex
+                  end
+                  return fallback_hex
+                end
+
+                local tabline_bg = get_tabline_bg()
+                local active_body_bg = get_body_bg(
+                  "MyTabActive",
+                  ${if palette ? base0D then ''"#${palette.base0D}"'' else ''"#78a9ff"''}
+                )
+                local inactive_body_bg = get_body_bg(
+                  "MyTabInactive",
+                  ${if palette ? base03 then ''"#${palette.base03}"'' else ''"#393939"''}
+                )
+
+                vim.api.nvim_set_hl(0, "MyTabEdgeActive", { fg = active_body_bg, bg = tabline_bg })
+                vim.api.nvim_set_hl(0, "MyTabEdgeInactive", { fg = inactive_body_bg, bg = tabline_bg })
+
                 local function is_editor_buf(bufnr)
                   if not bufnr or bufnr <= 0 or not vim.api.nvim_buf_is_valid(bufnr) then
                     return false
@@ -704,8 +746,8 @@ in
 
                   local body_hl = is_active and "MyTabActive" or "MyTabInactive"
                   local edge_hl = is_active and "MyTabEdgeActive" or "MyTabEdgeInactive"
-                  local left_cap = is_active and "" or ""
-                  local right_cap = is_active and "" or ""
+                  local left_cap = ""
+                  local right_cap = ""
 
                   local click = "%" .. tab.tabnr .. "T"
                   table.insert(
@@ -755,20 +797,20 @@ in
     WinBarNC.bg = "NONE";
     lualine_transparent.bg = "NONE";
     MyTabActive = {
-      fg = if palette ? base0D then "#${palette.base0D}" else "#89b4fa";
-      bg = if palette ? base02 then "#${palette.base02}" else "#313244";
+      fg = if palette ? base00 then "#${palette.base00}" else "#161616";
+      bg = if palette ? base0D then "#${palette.base0D}" else "#78a9ff";
       bold = true;
     };
     MyTabInactive = {
-      fg = if palette ? base05 then "#${palette.base05}" else "#cdd6f4";
-      bg = if palette ? base01 then "#${palette.base01}" else "#181825";
+      fg = if palette ? base06 then "#${palette.base06}" else "#f2f4f8";
+      bg = if palette ? base03 then "#${palette.base03}" else "#393939";
     };
     MyTabEdgeActive = {
-      fg = if palette ? base02 then "#${palette.base02}" else "#313244";
+      fg = if palette ? base0D then "#${palette.base0D}" else "#78a9ff";
       bg = "NONE";
     };
     MyTabEdgeInactive = {
-      fg = if palette ? base04 then "#${palette.base04}" else "#6c7086";
+      fg = if palette ? base03 then "#${palette.base03}" else "#393939";
       bg = "NONE";
     };
   };
