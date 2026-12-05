@@ -14,70 +14,111 @@ in
   plugins.nui.enable = true;
   plugins.lz-n.enable = true;
 
-  # Disable snacks.notifier to avoid overriding vim.notify and notification routes
-  plugins.snacks.settings.notifier.enabled = false;
+  # Disable nvim-notify so snacks.notifier handles notification popups
+  plugins.notify.enable = false;
 
-  plugins.notify = {
+  plugins.snacks = {
     enable = true;
     settings = {
-      stages = "fade_in_slide_out";
-      render = "wrapped-compact";
-      timeout = 3200;
-      top_down = true;
-      max_width.__raw = ''
-        function()
-          return math.floor(vim.o.columns * 0.36)
-        end
-      '';
-      max_height.__raw = ''
-        function()
-          return math.floor(vim.o.lines * 0.28)
-        end
-      '';
-      icons = {
-        ERROR = " ";
-        WARN = " ";
-        INFO = " ";
-        DEBUG = " ";
-        TRACE = "✎ ";
+      notifier = {
+        enabled = true;
+        timeout = 3200;
+        top_down = true;
+        margin = {
+          top = 1;
+          right = 1;
+          bottom = 0;
+        };
+        padding = true;
+        gap = 1;
+        style = "fancy";
+        date_format = "%R";
+        more_format = " ↓ %d lines ";
+        icons = {
+          error = " ";
+          warn = " ";
+          info = " ";
+          hint = "󰌵 ";
+          debug = " ";
+          trace = "󰏫 ";
+        };
+        keep.__raw = ''
+          function(notif)
+            -- Hold active notifications while typing on the command line
+            return vim.fn.getcmdpos() > 0
+          end
+        '';
+      };
+
+      styles = {
+        notification = {
+          border = "rounded";
+          wo = {
+            winblend = 12;
+            wrap = true;
+          };
+        };
+        notification_history = {
+          border = "rounded";
+          width = 0.72;
+          height = 0.72;
+          wo = {
+            winblend = 12;
+          };
+        };
       };
     };
   };
 
   extraConfigLuaPost = ''
-    vim.api.nvim_create_autocmd("UIEnter", {
-      once = true,
-      callback = function()
-        local function ready()
-          local uis = vim.api.nvim_list_uis()
-          if #uis == 0 then
-            return false
-          end
-          for _, ui in ipairs(uis) do
-            if ui.ext_cmdline or ui.ext_messages then
-              return false
-            end
-            if (ui.width or 0) < 1 or (ui.height or 0) < 1 then
-              return false
-            end
-          end
-          return vim.o.columns > 1 and vim.o.lines > 1
-        end
+    do
+      local tries = 0
 
-        local function try(n)
-          if ready() then
-            -- Extra grace period so the GUI finishes its first layout pass
-            vim.defer_fn(function()
-              vim.api.nvim_exec_autocmds("User", { pattern = "NoiceReady" })
-            end, 500)
-          elseif n > 0 then
-            vim.defer_fn(function() try(n - 1) end, 100)
+      local function attach_noice()
+        tries = tries + 1
+
+        vim.api.nvim_exec_autocmds("User", { pattern = "NoiceReady" })
+
+        local ok_lzn, lzn = pcall(require, "lz.n")
+        if ok_lzn and type(lzn.trigger_load) == "function" then
+          if not pcall(lzn.trigger_load, "noice.nvim") then
+            pcall(lzn.trigger_load, "noice")
           end
         end
 
-        vim.schedule(function() try(50) end)
-      end,
-    })
+        local ok_noice, noice = pcall(require, "noice")
+        if ok_noice and type(noice.enable) == "function" then
+          pcall(noice.enable)
+        end
+
+        local attached = false
+        for _, ui in ipairs(vim.api.nvim_list_uis()) do
+          if ui.ext_cmdline then
+            attached = true
+          end
+        end
+
+        if not attached and tries < 10 then
+          vim.defer_fn(attach_noice, 300)
+        end
+      end
+
+      vim.api.nvim_create_autocmd("VimEnter", {
+        once = true,
+        callback = function()
+          vim.defer_fn(attach_noice, 500)
+        end,
+      })
+
+      vim.api.nvim_create_autocmd("CmdlineEnter", {
+        once = true,
+        callback = function()
+          if tries == 0 then
+            attach_noice()
+          end
+        end,
+      })
+    end
   '';
 
   plugins.noice = {
@@ -94,27 +135,27 @@ in
             pattern = "^:";
             icon = "";
             lang = "vim";
-            title = " Command ";
+            title = " 󰘳 Command ";
           };
           search_down = {
             kind = "search";
             pattern = "^/";
             icon = " ";
             lang = "regex";
-            title = " Search Down ";
+            title = " 󰍉 Search Down ";
           };
           search_up = {
             kind = "search";
             pattern = "^%?";
             icon = " ";
             lang = "regex";
-            title = " Search Up ";
+            title = " 󰍉 Search Up ";
           };
           filter = {
             pattern = "^:%s*!";
             icon = " ";
             lang = "bash";
-            title = " Shell ";
+            title = " 󰆍 Shell ";
           };
           lua = {
             pattern = [
@@ -124,23 +165,23 @@ in
             ];
             icon = "";
             lang = "lua";
-            title = " Lua ";
+            title = " 󰢱 Lua ";
           };
           substitute = {
             pattern = "^:%%?s/";
             icon = "󰛔 ";
             lang = "regex";
-            title = " Replace ";
+            title = " 󰑕 Replace ";
           };
           help = {
             pattern = "^:%s*he?l?p?%s+";
             icon = "󰋖";
-            title = " Help ";
+            title = " 󰘥 Help ";
           };
           input = {
             view = "cmdline_input";
             icon = "󰥻 ";
-            title = " Input ";
+            title = " 󰌌 Input ";
           };
         };
       };
@@ -182,7 +223,7 @@ in
             "({data.progress.percentage}%) "
             {
               "{spinner} " = {
-                name = "dots";
+                name = "moon";
               };
             }
             {
@@ -198,7 +239,7 @@ in
           ];
           format_done = [
             {
-              "✔ " = {
+              "󰄬 " = {
                 hl_group = "NoiceLspProgressSpinner";
               };
             }
@@ -294,7 +335,7 @@ in
             col = "50%";
           };
           size = {
-            width = 68;
+            width = 70;
             height = "auto";
           };
           border = {
@@ -305,7 +346,7 @@ in
             ];
           };
           win_options = {
-            winblend = 8;
+            winblend = 10;
             winhighlight = "Normal:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder,FloatTitle:NoiceCmdlinePopupTitle";
           };
         };
@@ -317,7 +358,7 @@ in
             col = "50%";
           };
           size = {
-            width = 68;
+            width = 70;
             height = 10;
           };
           border = {
@@ -328,7 +369,7 @@ in
             ];
           };
           win_options = {
-            winblend = 8;
+            winblend = 10;
             winhighlight = "Normal:NoicePopupmenu,FloatBorder:NoicePopupmenuBorder,CursorLine:NoicePopupmenuSelected,PmenuMatch:NoicePopupmenuMatch";
           };
         };
@@ -339,7 +380,7 @@ in
             col = "50%";
           };
           size = {
-            width = 54;
+            width = 56;
             height = "auto";
           };
           border = {
@@ -350,7 +391,7 @@ in
             ];
           };
           win_options = {
-            winblend = 8;
+            winblend = 10;
             winhighlight = "Normal:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder,FloatTitle:NoiceCmdlinePopupTitle";
           };
         };
@@ -370,7 +411,7 @@ in
             ];
           };
           win_options = {
-            winblend = 12;
+            winblend = 14;
             winhighlight = "Normal:NoiceMini,FloatBorder:NoiceMiniBorder";
           };
         };
@@ -388,11 +429,11 @@ in
             col = 2;
           };
           size = {
-            max_width = 84;
+            max_width = 86;
             max_height = 24;
           };
           win_options = {
-            winblend = 8;
+            winblend = 10;
             winhighlight = "Normal:NoiceHover,FloatBorder:NoiceHoverBorder";
           };
         };
@@ -427,6 +468,17 @@ in
       icon = "󰋚 ";
       action = "<CMD>Noice history<CR>";
     };
+    "<leader>nH" = {
+      desc = "Snacks notification history";
+      icon = "󰎟 ";
+      action = {
+        __raw = ''
+          function()
+            require("snacks").notifier.show_history()
+          end
+        '';
+      };
+    };
     "<leader>nd" = {
       desc = "Dismiss Noice";
       icon = "󰎟 ";
@@ -436,6 +488,17 @@ in
       desc = "All messages";
       icon = "󰎟 ";
       action = "<CMD>Noice all<CR>";
+    };
+    "<leader>un" = {
+      desc = "Dismiss all notifications";
+      icon = "󰎟 ";
+      action = {
+        __raw = ''
+          function()
+            require("snacks").notifier.hide()
+          end
+        '';
+      };
     };
     "<C-f>" = {
       desc = "Scroll forward in LSP doc";
@@ -516,16 +579,17 @@ in
     };
     NoiceLspProgressClient.link = "Comment";
 
-    NotifyBackground.bg = "#000000";
-    NotifyERRORBody.bg = "NONE";
-    NotifyWARNBody.bg = "NONE";
-    NotifyINFOBody.bg = "NONE";
-    NotifyDEBUGBody.bg = "NONE";
-    NotifyTRACEBody.bg = "NONE";
-    NotifyERRORBorder.bg = "NONE";
-    NotifyWARNBorder.bg = "NONE";
-    NotifyINFOBorder.bg = "NONE";
-    NotifyDEBUGBorder.bg = "NONE";
-    NotifyTRACEBorder.bg = "NONE";
+    SnacksNotifierNormal.bg = "NONE";
+    SnacksNotifierBorder.bg = "NONE";
+    SnacksNotifierTitle.bg = "NONE";
+    SnacksNotifierFooter.bg = "NONE";
+    SnacksNotifierInfo.bg = "NONE";
+    SnacksNotifierWarn.bg = "NONE";
+    SnacksNotifierError.bg = "NONE";
+    SnacksNotifierDebug.bg = "NONE";
+    SnacksNotifierTrace.bg = "NONE";
+    SnacksNotifierHistory.bg = "NONE";
+    SnacksNotifierHistoryTitle.bg = "NONE";
+    SnacksNotifierHistoryDateTime.bg = "NONE";
   };
 }
