@@ -6,6 +6,7 @@
 }:
 let
   base16Scheme = base.base16Scheme;
+  palette = base16Scheme.palette;
   navicEnabled = config.plugins.navic.enable or false;
 
   mkStatusBadge =
@@ -20,8 +21,7 @@ let
       fg ? null,
       sepBg ? null,
       sepFg ? null,
-      theme ? base16Scheme,
-      palette ? theme.palette,
+      palette ? base16Scheme.palette,
       minContrast ? 110,
       padding ? {
         left = 0;
@@ -201,7 +201,6 @@ let
         '';
       };
 
-  palette = base16Scheme.palette;
   searchCond = ''
     function()
       if vim.v.hlsearch == 0 then return false end
@@ -220,12 +219,11 @@ let
       return vim.o.columns > 100
     end
   '';
+  # Read cached git head from gitsigns without spawning synchronous git subprocesses
   branchCond = ''
     function()
       local head = vim.b.gitsigns_head or vim.g.gitsigns_head
-      if head and head ~= "" then return true end
-      local ok, branch = pcall(vim.fn.system, "git rev-parse --abbrev-ref HEAD 2>/dev/null")
-      return ok and vim.v.shell_error == 0 and vim.trim(branch) ~= ""
+      return type(head) == "string" and head ~= ""
     end
   '';
 
@@ -461,14 +459,7 @@ in
             {
               __unkeyed-1.__raw = ''
                 function()
-                  local head = vim.b.gitsigns_head or vim.g.gitsigns_head
-                  if not head or head == "" then
-                    local ok, branch = pcall(vim.fn.system, "git rev-parse --abbrev-ref HEAD 2>/dev/null")
-                    if ok and vim.v.shell_error == 0 then
-                      head = vim.trim(branch)
-                    end
-                  end
-                  return head or ""
+                  return vim.b.gitsigns_head or vim.g.gitsigns_head or ""
                 end
               '';
               cond.__raw = branchCond;
@@ -595,43 +586,6 @@ in
                 local current_tab = vim.fn.tabpagenr()
                 local parts = {}
 
-                local function to_hex(c)
-                  if type(c) == "number" and c >= 0 then
-                    return string.format("#%06x", c)
-                  elseif type(c) == "string" and c:match("^#%x%x%x%x%x%x$") then
-                    return c
-                  end
-                  return nil
-                end
-
-                local function hl_bg(name, fallback)
-                  local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
-                  if not ok or not hl then return fallback end
-                  return to_hex(hl.bg) or fallback
-                end
-
-                local function blend(hex_a, hex_b, t)
-                  hex_a = to_hex(hex_a)
-                  hex_b = to_hex(hex_b)
-                  if not hex_a then return hex_b or "#1e1e2e" end
-                  if not hex_b then return hex_a end
-                  local r1 = tonumber(hex_a:sub(2, 3), 16)
-                  local g1 = tonumber(hex_a:sub(4, 5), 16)
-                  local b1 = tonumber(hex_a:sub(6, 7), 16)
-                  local r2 = tonumber(hex_b:sub(2, 3), 16)
-                  local g2 = tonumber(hex_b:sub(4, 5), 16)
-                  local b2 = tonumber(hex_b:sub(6, 7), 16)
-                  local function clamp(v)
-                    return math.max(0, math.min(255, math.floor(v + 0.5)))
-                  end
-                  return string.format(
-                    "#%02x%02x%02x",
-                    clamp(r1 + (r2 - r1) * t),
-                    clamp(g1 + (g2 - g1) * t),
-                    clamp(b1 + (b2 - b1) * t)
-                  )
-                end
-
                 local function is_editor_buf(bufnr)
                   if not bufnr or bufnr <= 0 or not vim.api.nvim_buf_is_valid(bufnr) then
                     return false
@@ -693,35 +647,6 @@ in
 
                   return 0
                 end
-
-                local base00 = to_hex(${
-                  builtins.toJSON (if palette ? base00 then "#${palette.base00}" else null)
-                }) or "#11111b"
-                local base01 = to_hex(${
-                  builtins.toJSON (if palette ? base01 then "#${palette.base01}" else null)
-                }) or "#181825"
-                local base02 = to_hex(${
-                  builtins.toJSON (if palette ? base02 then "#${palette.base02}" else null)
-                }) or "#313244"
-                local base05 = to_hex(${
-                  builtins.toJSON (if palette ? base05 then "#${palette.base05}" else null)
-                }) or "#cdd6f4"
-                local accent = to_hex(${
-                  builtins.toJSON (if palette ? base0D then "#${palette.base0D}" else null)
-                })
-                  or hl_bg("lualine_a_normal", "#89b4fa")
-
-                local inactive_bg = blend(base00, base01, 0.6)
-                local inactive_fg = blend(base05, "#ffffff", 0.35)
-                local inactive_edge_fg = blend(inactive_fg, accent, 0.35)
-
-                local active_bg = blend(base02, accent, 0.36)
-                local active_fg = accent
-
-                vim.api.nvim_set_hl(0, "MyTabActive", { fg = active_fg, bg = active_bg, bold = true })
-                vim.api.nvim_set_hl(0, "MyTabInactive", { fg = inactive_fg, bg = inactive_bg, bold = false })
-                vim.api.nvim_set_hl(0, "MyTabEdgeActive", { fg = active_bg, bg = "NONE" })
-                vim.api.nvim_set_hl(0, "MyTabEdgeInactive", { fg = inactive_edge_fg, bg = "NONE" })
 
                 for idx, tab in ipairs(tabs) do
                   local is_active = (tab.tabnr == current_tab)
@@ -802,22 +727,31 @@ in
     TabLineFill.bg = "NONE";
     WinBar.bg = "NONE";
     WinBarNC.bg = "NONE";
+    MyTabActive = {
+      fg = if palette ? base0D then "#${palette.base0D}" else "#89b4fa";
+      bg = if palette ? base02 then "#${palette.base02}" else "#313244";
+      bold = true;
+    };
+    MyTabInactive = {
+      fg = if palette ? base05 then "#${palette.base05}" else "#cdd6f4";
+      bg = if palette ? base01 then "#${palette.base01}" else "#181825";
+    };
+    MyTabEdgeActive = {
+      fg = if palette ? base02 then "#${palette.base02}" else "#313244";
+      bg = "NONE";
+    };
+    MyTabEdgeInactive = {
+      fg = if palette ? base04 then "#${palette.base04}" else "#6c7086";
+      bg = "NONE";
+    };
   };
 
   autoCmd = [
     {
-      event = [
-        "ColorScheme"
-        "ModeChanged"
-        "InsertLeave"
-        "CursorMoved"
-        "BufEnter"
-        "WinEnter"
-        "LspAttach"
-      ];
+      event = [ "ColorScheme" ];
       callback.__raw = ''
         function()
-          local function clear_bg(group_name)
+          for _, group_name in ipairs({ "WinBar", "WinBarNC", "TabLineFill" }) do
             local hl = vim.api.nvim_get_hl(0, { name = group_name, link = false })
             vim.api.nvim_set_hl(0, group_name, {
               fg = hl.fg,
@@ -828,35 +762,6 @@ in
               bg = "NONE",
             })
           end
-
-          clear_bg("WinBar")
-          clear_bg("WinBarNC")
-          clear_bg("TabLineFill")
-
-          for name, _ in pairs(vim.api.nvim_get_hl(0, {})) do
-            if type(name) == "string" and (
-              name:match("^Navic")
-              or name:match("^lualine_c_")
-              or name:match("^lualine_x_")
-            ) then
-              clear_bg(name)
-            end
-          end
-
-          vim.schedule(function()
-            clear_bg("WinBar")
-            clear_bg("WinBarNC")
-            clear_bg("TabLineFill")
-            for name, _ in pairs(vim.api.nvim_get_hl(0, {})) do
-              if type(name) == "string" and (
-                name:match("^Navic")
-                or name:match("^lualine_c_")
-                or name:match("^lualine_x_")
-              ) then
-                clear_bg(name)
-              end
-            end
-          end)
         end
       '';
     }
