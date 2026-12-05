@@ -230,8 +230,11 @@ let
   winbarItems =
     lib.optional navicEnabled {
       __unkeyed-1 = "navic";
-      color_correction = "dynamic";
+      color_correction = null;
       navic_opts = null;
+      color = {
+        bg = "NONE";
+      };
     }
     ++ [
       {
@@ -557,6 +560,29 @@ in
               unnamed = "[No Name]";
               newfile = " 󰎔";
             };
+            color = {
+              bg = "NONE";
+            };
+          }
+        ];
+      };
+
+      inactive_winbar = {
+        lualine_c = winbarItems;
+        lualine_x = [
+          {
+            __unkeyed-1 = "filename";
+            file_status = true;
+            path = 3;
+            symbols = {
+              modified = " ";
+              readonly = " 󰌾";
+              unnamed = "[No Name]";
+              newfile = " 󰎔";
+            };
+            color = {
+              bg = "NONE";
+            };
           }
         ];
       };
@@ -727,6 +753,7 @@ in
     TabLineFill.bg = "NONE";
     WinBar.bg = "NONE";
     WinBarNC.bg = "NONE";
+    lualine_transparent.bg = "NONE";
     MyTabActive = {
       fg = if palette ? base0D then "#${palette.base0D}" else "#89b4fa";
       bg = if palette ? base02 then "#${palette.base02}" else "#313244";
@@ -748,20 +775,56 @@ in
 
   autoCmd = [
     {
-      event = [ "ColorScheme" ];
+      event = [
+        "ColorScheme"
+        "VimEnter"
+        "BufWinEnter"
+        "WinEnter"
+        "ModeChanged"
+      ];
       callback.__raw = ''
         function()
-          for _, group_name in ipairs({ "WinBar", "WinBarNC", "TabLineFill" }) do
-            local hl = vim.api.nvim_get_hl(0, { name = group_name, link = false })
-            vim.api.nvim_set_hl(0, group_name, {
-              fg = hl.fg,
-              sp = hl.sp,
-              bold = hl.bold,
-              italic = hl.italic,
-              underline = hl.underline,
-              bg = "NONE",
-            })
+          local function clear_winbar_bg()
+            local function clear_group(group_name)
+              local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = group_name, link = false })
+              if not ok or not hl then
+                return
+              end
+              vim.api.nvim_set_hl(0, group_name, {
+                fg = hl.fg,
+                sp = hl.sp,
+                bold = hl.bold,
+                italic = hl.italic,
+                underline = hl.underline,
+                undercurl = hl.undercurl,
+                strikethrough = hl.strikethrough,
+                bg = "NONE",
+              })
+            end
+
+            for _, group_name in ipairs({
+              "WinBar",
+              "WinBarNC",
+              "TabLineFill",
+              "lualine_transparent",
+            }) do
+              clear_group(group_name)
+            end
+
+            for name, _ in pairs(vim.api.nvim_get_hl(0, {})) do
+              if type(name) == "string" and (
+                name:match("^Navic")
+                or name:match("_winbar")
+                or name:match("^lualine_c_")
+                or name:match("^lualine_x_")
+              ) then
+                clear_group(name)
+              end
+            end
           end
+
+          clear_winbar_bg()
+          vim.schedule(clear_winbar_bg)
         end
       '';
     }
