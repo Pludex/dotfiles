@@ -3,7 +3,8 @@
   base,
   config,
   ...
-}: let
+}:
+let
   base16Scheme = base.base16Scheme;
   palette = base16Scheme.palette;
   navicEnabled = config.plugins.navic.enable or false;
@@ -226,45 +227,14 @@
     end
   '';
 
-  winbarItems =
-    lib.optional navicEnabled {
-      __unkeyed-1 = "navic";
-      color_correction = null;
-      navic_opts = null;
-      color = {
-        bg = "NONE";
-      };
-    }
-    ++ [
-      {
-        __unkeyed-1.__raw = ''
-          function()
-            local name = vim.fn.expand("%:t")
-            if name == "" then name = "[No Name]" end
-            local icon = ""
-            local ok_devicons, devicons = pcall(require, "nvim-web-devicons")
-            if ok_devicons and name ~= "[No Name]" then
-              local ic = devicons.get_icon(name, vim.fn.expand("%:e"), { default = true })
-              if ic then icon = ic .. " " end
-            end
-            local mod = vim.bo.modified and " " or ""
-            local ro = vim.bo.readonly and " 󰌾" or ""
-            return " " .. icon .. name .. mod .. ro .. " "
-          end
-        '';
-        padding = {
-          left = 1;
-          right = 1;
-        };
-        separator = {
-          left = "";
-          right = "";
-        };
-        color = {
-          bg = "NONE";
-        };
-      }
-    ];
+  winbarItems = lib.optional navicEnabled {
+    __unkeyed-1 = "navic";
+    color_correction = null;
+    navic_opts = null;
+    color = {
+      bg = "NONE";
+    };
+  };
 in
 {
   opts.showtabline = 2;
