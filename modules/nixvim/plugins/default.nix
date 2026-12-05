@@ -240,7 +240,7 @@ in
     git-client = "lazygit";
     git-signs = "gitsigns";
     search-replace = "grug-far";
-    leetcode = "leetcode";
+    # leetcode = "leetcode";
     sudo-write = "suda";
     terminal = "toggleterm";
     diagnostics = "trouble";
