@@ -53,10 +53,10 @@ in
   services.kmscon = {
     enable = true;
     package = kmsconWithFonts;
-    hwRender = true;
     config = {
       font-name = base.fonts.monospace.name;
       font-size = 14;
+      hwaccel = true;
 
       palette = "custom";
       palette-background = hexToRgbCsv p.base00;
