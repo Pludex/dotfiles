@@ -17,6 +17,9 @@ let
     pkgs.runCommand "kmscon-${pkgs.kmscon.version}"
       {
         nativeBuildInputs = [ pkgs.makeWrapper ];
+        meta = lib.recursiveUpdate (pkgs.kmscon.meta or { }) {
+          mainProgram = "kmscon";
+        };
       }
       ''
         mkdir -p "$out/bin"
