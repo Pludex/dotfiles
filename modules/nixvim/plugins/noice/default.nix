@@ -72,9 +72,32 @@ in
 
   extraConfigLuaPost = ''
     do
+      local max_tries = 8
+      local retry_delay_ms = 800
       local tries = 0
+      local scheduled_retry = false
 
-      local function attach_noice()
+      local function is_ui_attached()
+        for _, ui in ipairs(vim.api.nvim_list_uis()) do
+          if ui.ext_cmdline then
+            return true
+          end
+        end
+        return false
+      end
+
+      local function schedule_retry(delay_ms)
+        if scheduled_retry or tries >= max_tries then
+          return
+        end
+        scheduled_retry = true
+        vim.defer_fn(function()
+          scheduled_retry = false
+          attach_noice()
+        end, delay_ms)
+      end
+
+      function attach_noice()
         tries = tries + 1
 
         vim.api.nvim_exec_autocmds("User", { pattern = "NoiceReady" })
@@ -91,36 +114,34 @@ in
           pcall(noice.enable)
         end
 
-        local attached = false
-        for _, ui in ipairs(vim.api.nvim_list_uis()) do
-          if ui.ext_cmdline then
-            attached = true
-          end
-        end
-
-        if not attached and tries < 10 then
-          vim.defer_fn(attach_noice, 300)
+        if not is_ui_attached() then
+          schedule_retry(retry_delay_ms)
         end
       end
 
       vim.api.nvim_create_autocmd("VimEnter", {
         once = true,
         callback = function()
-          vim.defer_fn(attach_noice, 500)
+          schedule_retry(1500)
         end,
       })
 
       vim.api.nvim_create_autocmd("CmdlineEnter", {
         once = true,
         callback = function()
-          if tries == 0 then
-            attach_noice()
-          end
+          -- Defer until after entering cmdline so initial command input is not blocked
+          vim.api.nvim_create_autocmd({ "CmdlineChanged", "SafeState" }, {
+            once = true,
+            callback = function()
+              if tries == 0 then
+                schedule_retry(250)
+              end
+            end,
+          })
         end,
       })
     end
   '';
-
   plugins.noice = {
     enable = true;
     # Defer UI takeover until after initial render to avoid startup latency
