@@ -1,9 +1,567 @@
-{ ... }:
+{ lib, ... }:
 let
-  mkIcon = icon: color: cterm: {
-    inherit icon color;
-    cterm_color = cterm;
+  inherit (lib) foldl' mapAttrs;
+
+  # Normalize key into a PascalCase highlight suffix to prevent DevIcon* name collisions
+  toHlName =
+    prefix: raw:
+    let
+      parts = builtins.filter (s: builtins.isString s && s != "") (builtins.split "[^A-Za-z0-9]+" raw);
+      cap =
+        s: if s == "" then "" else (lib.toUpper (builtins.substring 0 1 s)) + (builtins.substring 1 (-1) s);
+    in
+    prefix + (lib.concatMapStrings cap parts);
+
+  mkEntry = prefix: key: spec: {
+    icon = spec.icon;
+    color = spec.color;
+    cterm_color = spec.cterm;
+    name = toHlName prefix key;
   };
+
+  # Expand a list of keys sharing the same icon and color into an attrset
+  mkGroup =
+    prefix: keys: spec:
+    listToAttrsWith (k: mkEntry prefix k spec) keys;
+
+  listToAttrsWith = fn: keys: foldl' (acc: k: acc // { ${k} = fn k; }) { } keys;
+
+  # Language and extension definitions grouped by ecosystem for single-point edits
+  extGroups = {
+    dotnetCode = mkGroup "Ext" [ "cs" "csx" "csproj" "sln" "slnx" ] {
+      icon = "󰌛";
+      color = "#9B4F96";
+      cterm = "140";
+    };
+    dotnetBuild = mkGroup "Ext" [ "props" "targets" ] {
+      icon = "󰨊";
+      color = "#8A4FFF";
+      cterm = "99";
+    };
+    dotnetRazor = mkGroup "Ext" [ "razor" "cshtml" ] {
+      icon = "󰌛";
+      color = "#A659B5";
+      cterm = "140";
+    };
+    dotnetXaml = mkGroup "Ext" [ "xaml" "axaml" ] {
+      icon = "󰨊";
+      color = "#7C3AED";
+      cterm = "93";
+    };
+    fsharp = mkGroup "Ext" [ "fs" "fsi" "fsx" "fsproj" ] {
+      icon = "";
+      color = "#378BBA";
+      cterm = "74";
+    };
+    vbnet = mkGroup "Ext" [ "vb" "vbproj" ] {
+      icon = "󰌛";
+      color = "#7A4EAB";
+      cterm = "98";
+    };
+    resx = mkGroup "Ext" [ "resx" ] {
+      icon = "";
+      color = "#9B4F96";
+      cterm = "140";
+    };
+    cLang = mkGroup "Ext" [ "c" ] {
+      icon = "";
+      color = "#555555";
+      cterm = "240";
+    };
+    cHeader = mkGroup "Ext" [ "h" ] {
+      icon = "";
+      color = "#A074C4";
+      cterm = "139";
+    };
+    cppCode = mkGroup "Ext" [ "cpp" "cc" "cxx" "ipp" "tpp" ] {
+      icon = "";
+      color = "#F34B7D";
+      cterm = "204";
+    };
+    cppHeader = mkGroup "Ext" [ "hpp" "hh" "hxx" ] {
+      icon = "";
+      color = "#C084FC";
+      cterm = "141";
+    };
+    nix = mkGroup "Ext" [ "nix" ] {
+      icon = "";
+      color = "#7EBAE4";
+      cterm = "74";
+    };
+    python = mkGroup "Ext" [ "py" "pyi" "pyx" "pxd" ] {
+      icon = "";
+      color = "#3572A5";
+      cterm = "68";
+    };
+    rust = mkGroup "Ext" [ "rs" ] {
+      icon = "";
+      color = "#DEA584";
+      cterm = "216";
+    };
+    lua = mkGroup "Ext" [ "lua" ] {
+      icon = "";
+      color = "#51A0CF";
+      cterm = "75";
+    };
+    go = mkGroup "Ext" [ "go" ] {
+      icon = "";
+      color = "#00ADD8";
+      cterm = "38";
+    };
+    ts = mkGroup "Ext" [ "ts" "mts" "cts" ] {
+      icon = "";
+      color = "#3178C6";
+      cterm = "75";
+    };
+    react = mkGroup "Ext" [ "tsx" "jsx" ] {
+      icon = "";
+      color = "#61DAFB";
+      cterm = "74";
+    };
+    js = mkGroup "Ext" [ "js" "mjs" "cjs" ] {
+      icon = "";
+      color = "#F7DF1E";
+      cterm = "220";
+    };
+    json = mkGroup "Ext" [ "json" "jsonc" "json5" "jsonl" ] {
+      icon = "";
+      color = "#CBCB41";
+      cterm = "185";
+    };
+    toml = mkGroup "Ext" [ "toml" ] {
+      icon = "";
+      color = "#9C4221";
+      cterm = "130";
+    };
+    yaml = mkGroup "Ext" [ "yaml" "yml" ] {
+      icon = "";
+      color = "#CB171E";
+      cterm = "160";
+    };
+    xml = mkGroup "Ext" [ "xml" ] {
+      icon = "󰗀";
+      color = "#E37933";
+      cterm = "166";
+    };
+    shell = mkGroup "Ext" [ "sh" "bash" "zsh" ] {
+      icon = "";
+      color = "#89E051";
+      cterm = "113";
+    };
+    fish = mkGroup "Ext" [ "fish" ] {
+      icon = "";
+      color = "#4EAA25";
+      cterm = "71";
+    };
+    powershell = mkGroup "Ext" [ "ps1" "psm1" "psd1" ] {
+      icon = "󰨊";
+      color = "#5391FE";
+      cterm = "75";
+    };
+    sql = mkGroup "Ext" [ "sql" ] {
+      icon = "";
+      color = "#E38C00";
+      cterm = "172";
+    };
+    proto = mkGroup "Ext" [ "proto" ] {
+      icon = "";
+      color = "#4285F4";
+      cterm = "69";
+    };
+    md = mkGroup "Ext" [ "md" ] {
+      icon = "";
+      color = "#519ABA";
+      cterm = "74";
+    };
+    mdx = mkGroup "Ext" [ "mdx" ] {
+      icon = "";
+      color = "#FDB813";
+      cterm = "220";
+    };
+    txt = mkGroup "Ext" [ "txt" ] {
+      icon = "󰈙";
+      color = "#89E051";
+      cterm = "113";
+    };
+    rst = mkGroup "Ext" [ "rst" ] {
+      icon = "󰈙";
+      color = "#519ABA";
+      cterm = "74";
+    };
+    lock = mkGroup "Ext" [ "lock" ] {
+      icon = "";
+      color = "#6E7681";
+      cterm = "243";
+    };
+    log = mkGroup "Ext" [ "log" ] {
+      icon = "";
+      color = "#6E7681";
+      cterm = "243";
+    };
+    config = mkGroup "Ext" [ "ini" "cfg" "conf" ] {
+      icon = "";
+      color = "#6D8086";
+      cterm = "66";
+    };
+    tableData = mkGroup "Ext" [ "csv" "tsv" ] {
+      icon = "";
+      color = "#217346";
+      cterm = "29";
+    };
+    archive = mkGroup "Ext" [ "zip" "tar" "gz" "xz" "zst" "7z" ] {
+      icon = "";
+      color = "#ECA517";
+      cterm = "214";
+    };
+  };
+
+  allExt = foldl' (acc: set: acc // set) { } (builtins.attrValues extGroups);
+
+  filenameGroups = {
+    aiInstructions =
+      (mkGroup "File" [ "AGENTS.md" ] {
+        icon = "󰚩";
+        color = "#42A5F5";
+        cterm = "75";
+      })
+      // (mkGroup "File" [ "CLAUDE.md" ] {
+        icon = "󰚩";
+        color = "#D97757";
+        cterm = "173";
+      })
+      // (mkGroup "File" [ "GEMINI.md" ] {
+        icon = "󰚩";
+        color = "#8E75B2";
+        cterm = "104";
+      })
+      // (mkGroup "File" [ "CURSORRULES" ".cursorrules" ] {
+        icon = "󰚩";
+        color = "#7E8A97";
+        cterm = "102";
+      })
+      // (mkGroup "File" [ "copilot-instructions.md" ] {
+        icon = "󰚩";
+        color = "#58A6FF";
+        cterm = "75";
+      });
+
+    docs =
+      (mkGroup "File" [ "README" "README.md" "CONTRIBUTING.md" ] {
+        icon = "";
+        color = "#519ABA";
+        cterm = "74";
+      })
+      // (mkGroup "File" [ "CHANGELOG.md" ] {
+        icon = "";
+        color = "#4CC38A";
+        cterm = "78";
+      })
+      // (mkGroup "File" [ "CODE_OF_CONDUCT.md" ] {
+        icon = "";
+        color = "#E05252";
+        cterm = "167";
+      })
+      // (mkGroup "File" [ "SECURITY.md" "TODO.md" ] {
+        icon = "󰒃";
+        color = "#E5A93C";
+        cterm = "214";
+      })
+      // (mkGroup "File" [ "LICENSE" "LICENSE.md" "LICENSE.txt" ] {
+        icon = "󰿃";
+        color = "#D4AF37";
+        cterm = "178";
+      });
+
+    gitAndEditor =
+      (mkGroup "File" [ ".gitignore" ".gitattributes" ".gitmodules" ".gitkeep" ".mailmap" ] {
+        icon = "";
+        color = "#F05032";
+        cterm = "202";
+      })
+      // (mkGroup "File" [ ".editorconfig" ] {
+        icon = "";
+        color = "#8A9BA8";
+        cterm = "109";
+      });
+
+    formatAndLint =
+      (mkGroup "File"
+        [
+          ".prettierrc"
+          ".prettierrc.json"
+          ".prettierrc.json5"
+          ".prettierrc.yml"
+          ".prettierrc.yaml"
+          ".prettierrc.js"
+          ".prettierrc.mjs"
+          ".prettierrc.cjs"
+          ".prettierrc.toml"
+          "prettier.config.js"
+          "prettier.config.mjs"
+          "prettier.config.cjs"
+          "prettier.config.ts"
+        ]
+        {
+          icon = "";
+          color = "#56B3B4";
+          cterm = "73";
+        }
+      )
+      // (mkGroup "File" [ ".prettierignore" ] {
+        icon = "";
+        color = "#6E7681";
+        cterm = "243";
+      })
+      // (mkGroup "File"
+        [
+          "eslint.config.js"
+          "eslint.config.mjs"
+          "eslint.config.cjs"
+          "eslint.config.ts"
+          ".eslintrc"
+          ".eslintrc.json"
+          ".eslintrc.js"
+        ]
+        {
+          icon = "";
+          color = "#4B32C3";
+          cterm = "56";
+        }
+      )
+      // (mkGroup "File" [ ".eslintignore" ] {
+        icon = "";
+        color = "#6E7681";
+        cterm = "243";
+      })
+      // (mkGroup "File" [ "biome.json" "biome.jsonc" ] {
+        icon = "";
+        color = "#60A5FA";
+        cterm = "75";
+      });
+
+    env =
+      (mkGroup "File" [ ".env" ".env.local" ".env.development" ] {
+        icon = "";
+        color = "#ECD53F";
+        cterm = "221";
+      })
+      // (mkGroup "File" [ ".env.production" ] {
+        icon = "";
+        color = "#E05252";
+        cterm = "167";
+      })
+      // (mkGroup "File" [ ".env.staging" ] {
+        icon = "";
+        color = "#ECA517";
+        cterm = "214";
+      })
+      // (mkGroup "File" [ ".env.test" ] {
+        icon = "";
+        color = "#56B6C2";
+        cterm = "73";
+      })
+      // (mkGroup "File" [ ".env.example" ".env.sample" ".env.template" ] {
+        icon = "";
+        color = "#7E8A97";
+        cterm = "102";
+      });
+
+    nix =
+      (mkGroup "File"
+        [
+          ".envrc"
+          "flake.nix"
+          "default.nix"
+          "shell.nix"
+          "configuration.nix"
+          "hardware-configuration.nix"
+          "home.nix"
+          "overlays.nix"
+        ]
+        {
+          icon = "";
+          color = "#7EBAE4";
+          cterm = "74";
+        }
+      )
+      // (mkGroup "File" [ "flake.lock" ] {
+        icon = "";
+        color = "#5C6773";
+        cterm = "241";
+      });
+
+    dotnet =
+      (mkGroup "File" [ "global.json" "Directory.Packages.props" "Packages.props" "appsettings.json" ] {
+        icon = "󰌛";
+        color = "#9B4F96";
+        cterm = "140";
+      })
+      // (mkGroup "File" [ "nuget.config" ] {
+        icon = "󰌛";
+        color = "#004880";
+        cterm = "24";
+      })
+      // (mkGroup "File" [ "Directory.Build.props" "Directory.Build.targets" ] {
+        icon = "󰨊";
+        color = "#8A4FFF";
+        cterm = "99";
+      })
+      // (mkGroup "File" [ "appsettings.Development.json" ] {
+        icon = "";
+        color = "#7EBAE4";
+        cterm = "74";
+      })
+      // (mkGroup "File" [ "appsettings.Production.json" ] {
+        icon = "";
+        color = "#E05252";
+        cterm = "167";
+      })
+      // (mkGroup "File" [ "appsettings.Staging.json" ] {
+        icon = "";
+        color = "#ECA517";
+        cterm = "214";
+      })
+      // (mkGroup "File" [ "launchSettings.json" ] {
+        icon = "";
+        color = "#8A9BA8";
+        cterm = "109";
+      });
+
+    buildSystems =
+      (mkGroup "File" [ "CMakeLists.txt" "CMakePresets.json" "CMakeUserPresets.json" ] {
+        icon = "";
+        color = "#064F8C";
+        cterm = "25";
+      })
+      // (mkGroup "File" [ "Makefile" "Justfile" "Taskfile.yml" "Taskfile.yaml" ] {
+        icon = "";
+        color = "#D97706";
+        cterm = "172";
+      })
+      // (mkGroup "File" [ "meson.build" "meson_options.txt" ] {
+        icon = "";
+        color = "#009999";
+        cterm = "37";
+      });
+
+    python =
+      (mkGroup "File" [ "pyproject.toml" "setup.py" "setup.cfg" "Pipfile" ".python-version" ] {
+        icon = "";
+        color = "#3572A5";
+        cterm = "68";
+      })
+      // (mkGroup "File" [ "requirements.txt" ] {
+        icon = "";
+        color = "#4B8BBE";
+        cterm = "68";
+      })
+      // (mkGroup "File" [ "Pipfile.lock" "poetry.lock" "uv.lock" ] {
+        icon = "";
+        color = "#5C6773";
+        cterm = "241";
+      });
+
+    rust =
+      (mkGroup "File" [ "Cargo.toml" "rustfmt.toml" ".rustfmt.toml" "clippy.toml" ] {
+        icon = "";
+        color = "#DEA584";
+        cterm = "216";
+      })
+      // (mkGroup "File" [ "Cargo.lock" ] {
+        icon = "";
+        color = "#5C6773";
+        cterm = "241";
+      });
+
+    lua = mkGroup "File" [ "init.lua" "stylua.toml" ".stylua.toml" ] {
+      icon = "";
+      color = "#51A0CF";
+      cterm = "75";
+    };
+
+    docker =
+      (mkGroup "File"
+        [
+          "Dockerfile"
+          "Dockerfile.dev"
+          "Dockerfile.prod"
+          "docker-compose.yml"
+          "docker-compose.yaml"
+          "compose.yml"
+          "compose.yaml"
+        ]
+        {
+          icon = "󰡨";
+          color = "#2496ED";
+          cterm = "33";
+        }
+      )
+      // (mkGroup "File" [ ".dockerignore" ] {
+        icon = "󰡨";
+        color = "#6E7681";
+        cterm = "243";
+      });
+
+    shellsAndTmux =
+      (mkGroup "File" [ ".bashrc" ".bash_profile" ".zshrc" ".zprofile" ".profile" ] {
+        icon = "";
+        color = "#89E051";
+        cterm = "113";
+      })
+      // (mkGroup "File" [ ".tmux.conf" ] {
+        icon = "";
+        color = "#1BB91F";
+        cterm = "34";
+      });
+
+    nodeAndFrontend =
+      (mkGroup "File" [ "package.json" ] {
+        icon = "";
+        color = "#5FA04E";
+        cterm = "71";
+      })
+      // (mkGroup "File"
+        [
+          "package-lock.json"
+          "pnpm-lock.yaml"
+          "yarn.lock"
+          "bun.lock"
+          "bun.lockb"
+        ]
+        {
+          icon = "";
+          color = "#5C6773";
+          cterm = "241";
+        }
+      )
+      // (mkGroup "File" [ "pnpm-workspace.yaml" ] {
+        icon = "";
+        color = "#F9AD00";
+        cterm = "214";
+      })
+      // (mkGroup "File" [ "tsconfig.json" "tsconfig.app.json" "tsconfig.node.json" ] {
+        icon = "";
+        color = "#3178C6";
+        cterm = "75";
+      })
+      // (mkGroup "File" [ "vite.config.ts" "vite.config.js" ] {
+        icon = "";
+        color = "#BD34FE";
+        cterm = "135";
+      })
+      // (mkGroup "File" [ "vitest.config.ts" ] {
+        icon = "";
+        color = "#729B1B";
+        cterm = "106";
+      })
+      // (mkGroup "File" [ "tailwind.config.js" "tailwind.config.ts" ] {
+        icon = "󱏿";
+        color = "#06B6D4";
+        cterm = "38";
+      });
+  };
+
+  allFilenames = foldl' (acc: set: acc // set) { } (builtins.attrValues filenameGroups);
 in
 {
   plugins.web-devicons = {
@@ -12,257 +570,10 @@ in
       default = true;
       color_icons = true;
       strict = true;
-      variant = "bold";
 
-      override = {
-        cs = mkIcon "󰌛" "#9B4F96" "140";
-        csx = mkIcon "󰌛" "#9B4F96" "140";
-        csproj = mkIcon "󰌛" "#9B4F96" "140";
-        sln = mkIcon "󰌛" "#9B4F96" "140";
-        slnx = mkIcon "󰌛" "#9B4F96" "140";
-        props = mkIcon "󰨊" "#8A4FFF" "99";
-        targets = mkIcon "󰨊" "#8A4FFF" "99";
-        razor = mkIcon "󰌛" "#A659B5" "140";
-        cshtml = mkIcon "󰌛" "#A659B5" "140";
-        xaml = mkIcon "󰨊" "#7C3AED" "93";
-        axaml = mkIcon "󰨊" "#7C3AED" "93";
-        fs = mkIcon "" "#378BBA" "74";
-        fsi = mkIcon "" "#378BBA" "74";
-        fsx = mkIcon "" "#378BBA" "74";
-        fsproj = mkIcon "" "#378BBA" "74";
-        vb = mkIcon "󰌛" "#7A4EAB" "98";
-        vbproj = mkIcon "󰌛" "#7A4EAB" "98";
-        resx = mkIcon "" "#9B4F96" "140";
-        c = mkIcon "" "#555555" "240";
-        h = mkIcon "" "#A074C4" "139";
-        cpp = mkIcon "" "#F34B7D" "204";
-        cc = mkIcon "" "#F34B7D" "204";
-        cxx = mkIcon "" "#F34B7D" "204";
-        hpp = mkIcon "" "#C084FC" "141";
-        hh = mkIcon "" "#C084FC" "141";
-        hxx = mkIcon "" "#C084FC" "141";
-        ipp = mkIcon "" "#F34B7D" "204";
-        tpp = mkIcon "" "#F34B7D" "204";
-        nix = mkIcon "" "#7EBAE4" "74";
-        py = mkIcon "" "#3572A5" "68";
-        pyi = mkIcon "" "#3572A5" "68";
-        pyx = mkIcon "" "#3572A5" "68";
-        pxd = mkIcon "" "#3572A5" "68";
-        rs = mkIcon "" "#DEA584" "216";
-        lua = mkIcon "" "#51A0CF" "75";
-        go = mkIcon "" "#00ADD8" "38";
-        ts = mkIcon "" "#3178C6" "75";
-        mts = mkIcon "" "#3178C6" "75";
-        cts = mkIcon "" "#3178C6" "75";
-        tsx = mkIcon "" "#61DAFB" "74";
-        js = mkIcon "" "#F7DF1E" "220";
-        mjs = mkIcon "" "#F7DF1E" "220";
-        cjs = mkIcon "" "#F7DF1E" "220";
-        jsx = mkIcon "" "#61DAFB" "74";
-        json = mkIcon "" "#CBCB41" "185";
-        jsonc = mkIcon "" "#CBCB41" "185";
-        json5 = mkIcon "" "#CBCB41" "185";
-        jsonl = mkIcon "" "#CBCB41" "185";
-        toml = mkIcon "" "#9C4221" "130";
-        yaml = mkIcon "" "#CB171E" "160";
-        yml = mkIcon "" "#CB171E" "160";
-        xml = mkIcon "󰗀" "#E37933" "166";
-        sh = mkIcon "" "#89E051" "113";
-        bash = mkIcon "" "#89E051" "113";
-        zsh = mkIcon "" "#89E051" "113";
-        fish = mkIcon "" "#4EAA25" "71";
-        ps1 = mkIcon "󰨊" "#5391FE" "75";
-        psm1 = mkIcon "󰨊" "#5391FE" "75";
-        psd1 = mkIcon "󰨊" "#5391FE" "75";
-        sql = mkIcon "" "#E38C00" "172";
-        proto = mkIcon "" "#4285F4" "69";
-        md = mkIcon "" "#519ABA" "74";
-        mdx = mkIcon "" "#FDB813" "220";
-        txt = mkIcon "󰈙" "#89E051" "113";
-        rst = mkIcon "󰈙" "#519ABA" "74";
-        lock = mkIcon "" "#6E7681" "243";
-        log = mkIcon "" "#6E7681" "243";
-        ini = mkIcon "" "#6D8086" "66";
-        cfg = mkIcon "" "#6D8086" "66";
-        conf = mkIcon "" "#6D8086" "66";
-        csv = mkIcon "" "#217346" "29";
-        tsv = mkIcon "" "#217346" "29";
-        zip = mkIcon "" "#ECA517" "214";
-        tar = mkIcon "" "#ECA517" "214";
-        gz = mkIcon "" "#ECA517" "214";
-        xz = mkIcon "" "#ECA517" "214";
-        zst = mkIcon "" "#ECA517" "214";
-        "7z" = mkIcon "" "#ECA517" "214";
-      };
-
-      override_by_filename = {
-        "AGENTS.md" = mkIcon "󰚩" "#42A5F5" "75";
-        "CLAUDE.md" = mkIcon "󰚩" "#D97757" "173";
-        "GEMINI.md" = mkIcon "󰚩" "#8E75B2" "104";
-        "CURSORRULES" = mkIcon "󰚩" "#7E8A97" "102";
-        ".cursorrules" = mkIcon "󰚩" "#7E8A97" "102";
-        ".github/copilot-instructions.md" = mkIcon "󰚩" "#58A6FF" "75";
-        "README" = mkIcon "" "#519ABA" "74";
-        "README.md" = mkIcon "" "#519ABA" "74";
-        "CHANGELOG.md" = mkIcon "" "#4CC38A" "78";
-        "CONTRIBUTING.md" = mkIcon "" "#519ABA" "74";
-        "CODE_OF_CONDUCT.md" = mkIcon "" "#E05252" "167";
-        "SECURITY.md" = mkIcon "󰒃" "#E5A93C" "214";
-        "LICENSE" = mkIcon "󰿃" "#D4AF37" "178";
-        "LICENSE.md" = mkIcon "󰿃" "#D4AF37" "178";
-        "LICENSE.txt" = mkIcon "󰿃" "#D4AF37" "178";
-        "TODO.md" = mkIcon "" "#E5A93C" "214";
-        ".gitignore" = mkIcon "" "#F05032" "202";
-        ".gitattributes" = mkIcon "" "#F05032" "202";
-        ".gitmodules" = mkIcon "" "#F05032" "202";
-        ".gitkeep" = mkIcon "" "#F05032" "202";
-        ".mailmap" = mkIcon "" "#F05032" "202";
-        ".editorconfig" = mkIcon "" "#8A9BA8" "109";
-        ".prettierrc" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.json" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.json5" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.yml" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.yaml" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.js" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.mjs" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.cjs" = mkIcon "" "#56B3B4" "73";
-        ".prettierrc.toml" = mkIcon "" "#56B3B4" "73";
-        ".prettierignore" = mkIcon "" "#6E7681" "243";
-        "prettier.config.js" = mkIcon "" "#56B3B4" "73";
-        "prettier.config.mjs" = mkIcon "" "#56B3B4" "73";
-        "prettier.config.cjs" = mkIcon "" "#56B3B4" "73";
-        "prettier.config.ts" = mkIcon "" "#56B3B4" "73";
-        "eslint.config.js" = mkIcon "" "#4B32C3" "56";
-        "eslint.config.mjs" = mkIcon "" "#4B32C3" "56";
-        "eslint.config.cjs" = mkIcon "" "#4B32C3" "56";
-        "eslint.config.ts" = mkIcon "" "#4B32C3" "56";
-        ".eslintrc" = mkIcon "" "#4B32C3" "56";
-        ".eslintrc.json" = mkIcon "" "#4B32C3" "56";
-        ".eslintrc.js" = mkIcon "" "#4B32C3" "56";
-        ".eslintignore" = mkIcon "" "#6E7681" "243";
-        "biome.json" = mkIcon "" "#60A5FA" "75";
-        "biome.jsonc" = mkIcon "" "#60A5FA" "75";
-        ".env" = mkIcon "" "#ECD53F" "221";
-        ".env.local" = mkIcon "" "#ECD53F" "221";
-        ".env.development" = mkIcon "" "#ECD53F" "221";
-        ".env.production" = mkIcon "" "#E05252" "167";
-        ".env.staging" = mkIcon "" "#ECA517" "214";
-        ".env.test" = mkIcon "" "#56B6C2" "73";
-        ".env.example" = mkIcon "" "#7E8A97" "102";
-        ".env.sample" = mkIcon "" "#7E8A97" "102";
-        ".env.template" = mkIcon "" "#7E8A97" "102";
-        ".envrc" = mkIcon "" "#7EBAE4" "74";
-        "flake.nix" = mkIcon "" "#7EBAE4" "74";
-        "flake.lock" = mkIcon "" "#5C6773" "241";
-        "default.nix" = mkIcon "" "#7EBAE4" "74";
-        "shell.nix" = mkIcon "" "#7EBAE4" "74";
-        "configuration.nix" = mkIcon "" "#7EBAE4" "74";
-        "hardware-configuration.nix" = mkIcon "" "#7EBAE4" "74";
-        "home.nix" = mkIcon "" "#7EBAE4" "74";
-        "overlays.nix" = mkIcon "" "#7EBAE4" "74";
-        "global.json" = mkIcon "󰌛" "#9B4F96" "140";
-        "nuget.config" = mkIcon "󰌛" "#004880" "24";
-        "Directory.Build.props" = mkIcon "󰨊" "#8A4FFF" "99";
-        "Directory.Build.targets" = mkIcon "󰨊" "#8A4FFF" "99";
-        "Directory.Packages.props" = mkIcon "󰨊" "#9B4F96" "140";
-        "Packages.props" = mkIcon "󰨊" "#9B4F96" "140";
-        "appsettings.json" = mkIcon "" "#9B4F96" "140";
-        "appsettings.Development.json" = mkIcon "" "#7EBAE4" "74";
-        "appsettings.Production.json" = mkIcon "" "#E05252" "167";
-        "appsettings.Staging.json" = mkIcon "" "#ECA517" "214";
-        "launchSettings.json" = mkIcon "" "#8A9BA8" "109";
-        "CMakeLists.txt" = mkIcon "" "#064F8C" "25";
-        "CMakePresets.json" = mkIcon "" "#064F8C" "25";
-        "CMakeUserPresets.json" = mkIcon "" "#064F8C" "25";
-        "Makefile" = mkIcon "" "#D97706" "172";
-        "Justfile" = mkIcon "" "#D97706" "172";
-        "Taskfile.yml" = mkIcon "" "#D97706" "172";
-        "Taskfile.yaml" = mkIcon "" "#D97706" "172";
-        "meson.build" = mkIcon "" "#009999" "37";
-        "meson_options.txt" = mkIcon "" "#009999" "37";
-        "pyproject.toml" = mkIcon "" "#3572A5" "68";
-        "setup.py" = mkIcon "" "#3572A5" "68";
-        "setup.cfg" = mkIcon "" "#3572A5" "68";
-        "requirements.txt" = mkIcon "" "#4B8BBE" "68";
-        "Pipfile" = mkIcon "" "#3572A5" "68";
-        "Pipfile.lock" = mkIcon "" "#5C6773" "241";
-        "poetry.lock" = mkIcon "" "#5C6773" "241";
-        "uv.lock" = mkIcon "" "#5C6773" "241";
-        ".python-version" = mkIcon "" "#3572A5" "68";
-        "Cargo.toml" = mkIcon "" "#DEA584" "216";
-        "Cargo.lock" = mkIcon "" "#5C6773" "241";
-        "rustfmt.toml" = mkIcon "" "#DEA584" "216";
-        ".rustfmt.toml" = mkIcon "" "#DEA584" "216";
-        "clippy.toml" = mkIcon "" "#DEA584" "216";
-        "init.lua" = mkIcon "" "#51A0CF" "75";
-        "stylua.toml" = mkIcon "" "#51A0CF" "75";
-        ".stylua.toml" = mkIcon "" "#51A0CF" "75";
-        "Dockerfile" = mkIcon "󰡨" "#2496ED" "33";
-        "Dockerfile.dev" = mkIcon "󰡨" "#2496ED" "33";
-        "Dockerfile.prod" = mkIcon "󰡨" "#2496ED" "33";
-        ".dockerignore" = mkIcon "󰡨" "#6E7681" "243";
-        "docker-compose.yml" = mkIcon "󰡨" "#2496ED" "33";
-        "docker-compose.yaml" = mkIcon "󰡨" "#2496ED" "33";
-        "compose.yml" = mkIcon "󰡨" "#2496ED" "33";
-        "compose.yaml" = mkIcon "󰡨" "#2496ED" "33";
-        ".bashrc" = mkIcon "" "#89E051" "113";
-        ".bash_profile" = mkIcon "" "#89E051" "113";
-        ".zshrc" = mkIcon "" "#89E051" "113";
-        ".zprofile" = mkIcon "" "#89E051" "113";
-        ".profile" = mkIcon "" "#89E051" "113";
-        ".tmux.conf" = mkIcon "" "#1BB91F" "34";
-        "package.json" = mkIcon "" "#5FA04E" "71";
-        "package-lock.json" = mkIcon "" "#5C6773" "241";
-        "pnpm-lock.yaml" = mkIcon "" "#5C6773" "241";
-        "pnpm-workspace.yaml" = mkIcon "" "#F9AD00" "214";
-        "yarn.lock" = mkIcon "" "#5C6773" "241";
-        "bun.lock" = mkIcon "" "#5C6773" "241";
-        "bun.lockb" = mkIcon "" "#5C6773" "241";
-        "tsconfig.json" = mkIcon "" "#3178C6" "75";
-        "tsconfig.app.json" = mkIcon "" "#3178C6" "75";
-        "tsconfig.node.json" = mkIcon "" "#3178C6" "75";
-        "vite.config.ts" = mkIcon "" "#BD34FE" "135";
-        "vite.config.js" = mkIcon "" "#BD34FE" "135";
-        "vitest.config.ts" = mkIcon "" "#729B1B" "106";
-        "tailwind.config.js" = mkIcon "󱏿" "#06B6D4" "38";
-        "tailwind.config.ts" = mkIcon "󱏿" "#06B6D4" "38";
-      };
-
-      override_by_extension = {
-        "cs" = mkIcon "󰌛" "#9B4F96" "140";
-        "csx" = mkIcon "󰌛" "#9B4F96" "140";
-        "csproj" = mkIcon "󰌛" "#9B4F96" "140";
-        "sln" = mkIcon "󰌛" "#9B4F96" "140";
-        "slnx" = mkIcon "󰌛" "#9B4F96" "140";
-        "props" = mkIcon "󰨊" "#8A4FFF" "99";
-        "targets" = mkIcon "󰨊" "#8A4FFF" "99";
-        "razor" = mkIcon "󰌛" "#A659B5" "140";
-        "cshtml" = mkIcon "󰌛" "#A659B5" "140";
-        "xaml" = mkIcon "󰨊" "#7C3AED" "93";
-        "axaml" = mkIcon "󰨊" "#7C3AED" "93";
-        "fs" = mkIcon "" "#378BBA" "74";
-        "fsi" = mkIcon "" "#378BBA" "74";
-        "fsx" = mkIcon "" "#378BBA" "74";
-        "fsproj" = mkIcon "" "#378BBA" "74";
-        "c" = mkIcon "" "#555555" "240";
-        "h" = mkIcon "" "#A074C4" "139";
-        "cpp" = mkIcon "" "#F34B7D" "204";
-        "cc" = mkIcon "" "#F34B7D" "204";
-        "cxx" = mkIcon "" "#F34B7D" "204";
-        "hpp" = mkIcon "" "#C084FC" "141";
-        "hh" = mkIcon "" "#C084FC" "141";
-        "hxx" = mkIcon "" "#C084FC" "141";
-        "nix" = mkIcon "" "#7EBAE4" "74";
-        "py" = mkIcon "" "#3572A5" "68";
-        "pyi" = mkIcon "" "#3572A5" "68";
-        "rs" = mkIcon "" "#DEA584" "216";
-        "lua" = mkIcon "" "#51A0CF" "75";
-        "go" = mkIcon "" "#00ADD8" "38";
-        "ts" = mkIcon "" "#3178C6" "75";
-        "tsx" = mkIcon "" "#61DAFB" "74";
-        "js" = mkIcon "" "#F7DF1E" "220";
-        "jsx" = mkIcon "" "#61DAFB" "74";
-      };
+      override = allExt;
+      override_by_filename = allFilenames;
+      override_by_extension = mapAttrs (_: v: v // { name = "ByExt" + v.name; }) allExt;
     };
   };
 }
