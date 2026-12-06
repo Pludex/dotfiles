@@ -174,9 +174,12 @@ in
       pkgs:
       let
         inherit (pkgs) lib;
+        coding-tui = pkgs.writeShellScriptBin "coding-tui" ''
+          exec coding --tui "$@"
+        '';
       in
       {
-        tools = rec {
+        tools = {
           shell = pkgs.fish;
           editor = pkgs.myPkgs.coding;
           browser = pkgs.vivaldi;
@@ -187,16 +190,17 @@ in
           shellAliases = {
             cd = "z";
             cat = "bat";
-            less = lib.getExe pager;
-            nano = lib.getExe editor;
+            less = "bat";
+            nano = "coding";
             grep = "grep";
             find = "fd";
             tree = "eza -T";
           };
 
           envvars = {
-            EDITOR = "${lib.getExe editor}";
-            BROWSER = "${pkgs.vivaldi}/bin/vivaldi-work";
+            EDITOR = "${lib.getExe coding-tui}";
+            VISUAL = "${lib.getExe coding-tui}";
+            BROWSER = "vivaldi-work";
           };
         };
       }
