@@ -22,7 +22,7 @@ let
     btop
     ncdu
     pulsemixer
-    nvtopPackages.full
+    nvtop
   ];
 
   # Waybar with extra tools on its own PATH instead of the user profile
