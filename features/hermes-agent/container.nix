@@ -122,9 +122,10 @@ in
   };
 
   systemd.services.${container.serviceName} = {
-    restartIfChanged = true;
+    # Guest config is applied in place by `reload-hermes`; only the
+    # secret bind mount needs a real container restart.
+    restartIfChanged = false;
     restartTriggers = [
-      toplevel
       keyPath
     ];
   };
@@ -133,6 +134,11 @@ in
     (pkgs.writeShellScriptBin "login-hermes-container" ''
       exec sudo ${pkgs.systemd}/bin/machinectl shell ${hostuser.username}@ \
         ${pkgs.podman}/bin/podman exec -it --user ${app.username} ${container.name} ${lib.getExe base.tools.shell} "$@"
+    '')
+    (pkgs.writeShellScriptBin "reload-hermes" ''
+      exec sudo ${pkgs.systemd}/bin/machinectl shell ${hostuser.username}@ \
+        ${pkgs.podman}/bin/podman exec --user root ${container.name} \
+        ${toplevel}/bin/switch-to-configuration switch
     '')
   ];
 }
