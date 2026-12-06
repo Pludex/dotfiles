@@ -43,6 +43,15 @@
         Event = " ";
         Operator = " ";
         TypeParameter = " ";
+        Namespace = " ";
+        Package = " ";
+        String = " ";
+        Number = " ";
+        Boolean = " ";
+        Array = " ";
+        Object = " ";
+        Key = " ";
+        Null = " ";
         Copilot = " ";
         Codeium = " ";
         TabNine = " ";
