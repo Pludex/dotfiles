@@ -16,7 +16,7 @@ in
         enable = true;
 
         settings = {
-          maxHistory = 500;
+          maxHistory = 1000;
           allowDuplicates = false;
           tempDir = "tmp_files";
 
@@ -32,7 +32,8 @@ in
             top = "g";
             bottom = "G";
 
-            filter = "f";
+            # Support both '/' and 'f' to open filter mode
+            filter = "/,f";
             preview = "p";
             togglePin = "P";
             quit = "q,esc";
@@ -40,9 +41,9 @@ in
 
           imageDisplay = {
             type = "kitty";
-            scaleX = 12;
-            scaleY = 12;
-            heightCut = 2;
+            scaleX = 14;
+            scaleY = 14;
+            heightCut = 1;
           };
         };
 
@@ -55,11 +56,11 @@ in
 
           NormalTitle = "#${c.base06}";
           DimmedTitle = "#${c.base03}";
-          NormalDesc = "#${c.base04}";
+          NormalDesc = "#${c.base05}";
           DimmedDesc = "#${c.base03}";
 
           SelectedTitle = "#${c.base07}";
-          SelectedDesc = "#${c.base0D}";
+          SelectedDesc = "#${c.base0C}";
           SelectedBorder = "#${c.base0E}";
           SelectedDescBorder = "#${c.base0D}";
 
@@ -69,7 +70,7 @@ in
           FilteredMatch = "#${c.base09}";
           FilterPrompt = "#${c.base0E}";
           FilterInfo = "#${c.base0C}";
-          FilterText = "#${c.base06}";
+          FilterText = "#${c.base07}";
           FilterCursor = "#${c.base0D}";
 
           HelpKey = "#${c.base0D}";
@@ -79,7 +80,7 @@ in
           DividerDot = "#${c.base0D}";
 
           PreviewedText = "#${c.base06}";
-          PreviewBorder = "#${c.base0E}";
+          PreviewBorder = "#${c.base0C}";
         };
       };
 
@@ -93,21 +94,23 @@ in
         {
           programs.hyprland.settings = {
             binds."Mod+V".dsp.exec_cmd =
-              "kitty --class clipse -o window_padding_width=14 -o background_opacity=0.92 -e clipse";
+              "kitty --class clipse -o window_padding_width=16 -o background_opacity=0.90 -e clipse";
 
             rules.win = [
               {
                 match.class = "^clipse$";
                 float = true;
                 size = [
-                  680
-                  720
+                  740
+                  760
                 ];
                 center = true;
                 pin = true;
                 dim_around = true;
-                animation = "popin 85%";
+                animation = "popin 82%";
                 border_size = 2;
+                rounding = 12;
+                opacity = "0.94 0.90";
                 suppress_event = "maximize fullscreen";
               }
             ];
@@ -116,10 +119,10 @@ in
       else if (desktop == "mango") then
         {
           programs.mango.settings.bind = [
-            "SUPER,V,spawn,kitty --class clipse -o window_padding_width=14 -o background_opacity=0.92 -e clipse"
+            "SUPER,V,spawn,kitty --class clipse -o window_padding_width=16 -o background_opacity=0.90 -e clipse"
           ];
           wayland.windowManager.mango.settings.windowrule = [
-            "isfloating:1,width:680,height:720,appid:clipse"
+            "isfloating:1,width:740,height:760,appid:clipse"
           ];
         }
       else
