@@ -136,6 +136,25 @@ let
       };
     };
 
+  # Wrapper for $EDITOR: when run inside a nvim :terminal ($NVIM is set),
+  # open the file in that running instance; otherwise start a plain nvim.
+  mkNvimEdit =
+    pkgs:
+    pkgs.writeShellApplication {
+      name = "nvim-edit";
+      runtimeInputs = [
+        pkgs.neovim-remote
+        pkgs.neovim-unwrapped
+      ];
+      text = ''
+        if [ -n "''${NVIM:-}" ]; then
+          exec nvr --servername "$NVIM" --nostart --remote-tab-wait \
+            -c 'setlocal bufhidden=wipe' "$@"
+        fi
+        exec nvim "$@"
+      '';
+    };
+
   mkConfig =
     base: profile: c:
     let
@@ -155,6 +174,18 @@ let
         ++ [
           # Overlays are baked into base.pkgs
           { nixpkgs.pkgs = base.pkgs; }
+          (
+            { pkgs, ... }:
+            let
+              nvimEdit = mkNvimEdit pkgs;
+            in
+            {
+              extraConfigLua = ''
+                vim.env.EDITOR = "${nvimEdit}/bin/nvim-edit"
+                vim.env.VISUAL = vim.env.EDITOR
+              '';
+            }
+          )
           launcherModule
         ];
     };
