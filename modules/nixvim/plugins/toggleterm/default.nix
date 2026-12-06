@@ -19,6 +19,23 @@
               silent = true,
               desc = "Close float terminal",
             })
+            return
+          end
+
+          local pos_cmd = ({
+            [1] = "wincmd H",
+            [2] = "wincmd J",
+            [3] = "wincmd K",
+            [4] = "wincmd L",
+          })[term.id]
+
+          if pos_cmd then
+            vim.cmd(pos_cmd)
+            if term.id == 1 or term.id == 4 then
+              vim.api.nvim_win_set_width(term.window, 65)
+            else
+              vim.api.nvim_win_set_height(term.window, 16)
+            end
           end
         end
       '';
@@ -71,22 +88,45 @@
       # Quick single-key launch for floating terminal in normal mode
       desc = "Float terminal";
       icon = " ";
-      action = "<cmd>ToggleTerm direction=float<cr>";
+      action = "<cmd>5ToggleTerm direction=float<cr>";
     };
     "<leader>tf" = {
       desc = "Float terminal";
       icon = " ";
-      action = "<cmd>ToggleTerm direction=float<cr>";
+      action = "<cmd>5ToggleTerm direction=float<cr>";
     };
     "<leader>th" = {
-      desc = "Horizontal drawer";
+      desc = "Terminal left";
       icon = " ";
-      action = "<cmd>ToggleTerm size=16 direction=horizontal<cr>";
+      action = "<cmd>1ToggleTerm size=65 direction=vertical<cr>";
     };
-    "<leader>tv" = {
-      desc = "Vertical split";
+    "<leader>tj" = {
+      desc = "Terminal bottom";
+      icon = " ";
+      action = "<cmd>2ToggleTerm size=16 direction=horizontal<cr>";
+    };
+    "<leader>tk" = {
+      desc = "Terminal top";
+      icon = " ";
+      action = "<cmd>3ToggleTerm size=16 direction=horizontal<cr>";
+    };
+    "<leader>tl" = {
+      desc = "Terminal right";
       icon = " ";
-      action = "<cmd>ToggleTerm size=65 direction=vertical<cr>";
+      action = "<cmd>4ToggleTerm size=65 direction=vertical<cr>";
+    };
+    "<leader>ts" = {
+      desc = "Send line to terminal 1";
+      icon = "󰒊 ";
+      action = "<cmd>ToggleTermSendCurrentLine 1<cr>";
+    };
+  };
+
+  maps.v = {
+    "<leader>ts" = {
+      desc = "Send selection to terminal 1";
+      icon = "󰒊 ";
+      action = "<cmd>ToggleTermSendVisualSelection 1<cr>";
     };
   };
 
