@@ -1,3 +1,7 @@
+{ base, ... }:
+let
+  p = base.base16Scheme.palette;
+in
 {
   plugins.blink-cmp = {
     enable = true;
@@ -97,28 +101,17 @@
                 ellipsis = false;
                 text.__raw = ''
                   function(ctx)
-                    local icon = ctx.kind_icon
-                    if ctx.item.source_name == "Path" then
-                      local dev_icon, _ = require("nvim-web-devicons").get_icon(ctx.label)
-                      if dev_icon then
-                        icon = dev_icon
-                      end
-                    else
-                      icon = require("lspkind").symbolic(ctx.kind, { mode = "symbol" })
+                    -- Fallback to default kind_icon if lspkind has no mapping for this item kind
+                    local icon = require("lspkind").symbolic(ctx.kind, { mode = "symbol" })
+                    if not icon or icon == "" then
+                      icon = ctx.kind_icon
                     end
                     return icon .. ctx.icon_gap
                   end
                 '';
                 highlight.__raw = ''
                   function(ctx)
-                    local hl = ctx.kind_hl
-                    if ctx.item.source_name == "Path" then
-                      local dev_icon, dev_hl = require("nvim-web-devicons").get_icon(ctx.label)
-                      if dev_icon then
-                        hl = dev_hl
-                      end
-                    end
-                    return hl
+                    return ctx.kind_hl
                   end
                 '';
               };
@@ -269,7 +262,6 @@
       ];
     };
     "<C-space>" = {
-      # Handled directly by blink.cmp keymap table for menu/documentation toggle
       desc = "Toggle completion and docs";
       icon = "󰌌 ";
       managedBy = [
@@ -305,11 +297,162 @@
   };
 
   highlight = {
-    BlinkCmpMenu.bg = "NONE";
-    BlinkCmpMenuBorder.bg = "NONE";
-    BlinkCmpDoc.bg = "NONE";
-    BlinkCmpDocBorder.bg = "NONE";
-    BlinkCmpSignatureHelp.bg = "NONE";
-    BlinkCmpSignatureHelpBorder.bg = "NONE";
+    BlinkCmpMenu = {
+      bg = "NONE";
+      fg = "#${p.base05}";
+    };
+    BlinkCmpMenuBorder = {
+      bg = "NONE";
+      fg = "#${p.base03}";
+    };
+    BlinkCmpMenuSelection = {
+      bg = "#${p.base02}";
+      bold = true;
+    };
+    BlinkCmpDoc = {
+      bg = "NONE";
+      fg = "#${p.base05}";
+    };
+    BlinkCmpDocBorder = {
+      bg = "NONE";
+      fg = "#${p.base03}";
+    };
+    BlinkCmpDocCursorLine = {
+      bg = "#${p.base01}";
+    };
+    BlinkCmpSignatureHelp = {
+      bg = "NONE";
+      fg = "#${p.base05}";
+    };
+    BlinkCmpSignatureHelpBorder = {
+      bg = "NONE";
+      fg = "#${p.base03}";
+    };
+    BlinkCmpSource = {
+      fg = "#${p.base04}";
+    };
+    BlinkCmpLabel = {
+      fg = "#${p.base05}";
+    };
+    BlinkCmpLabelMatch = {
+      fg = "#${p.base0D}";
+      bold = true;
+    };
+    BlinkCmpGhostText = {
+      fg = "#${p.base03}";
+    };
+
+    # Per-kind highlight groups mapped to Base16 accent slots
+    BlinkCmpKindText = {
+      fg = "#${p.base05}";
+    };
+    BlinkCmpKindMethod = {
+      fg = "#${p.base0D}";
+    };
+    BlinkCmpKindFunction = {
+      fg = "#${p.base0D}";
+    };
+    BlinkCmpKindConstructor = {
+      fg = "#${p.base0C}";
+    };
+    BlinkCmpKindField = {
+      fg = "#${p.base08}";
+    };
+    BlinkCmpKindVariable = {
+      fg = "#${p.base05}";
+    };
+    BlinkCmpKindClass = {
+      fg = "#${p.base0A}";
+    };
+    BlinkCmpKindInterface = {
+      fg = "#${p.base0A}";
+    };
+    BlinkCmpKindModule = {
+      fg = "#${p.base0E}";
+    };
+    BlinkCmpKindProperty = {
+      fg = "#${p.base08}";
+    };
+    BlinkCmpKindUnit = {
+      fg = "#${p.base09}";
+    };
+    BlinkCmpKindValue = {
+      fg = "#${p.base09}";
+    };
+    BlinkCmpKindEnum = {
+      fg = "#${p.base0A}";
+    };
+    BlinkCmpKindKeyword = {
+      fg = "#${p.base0E}";
+    };
+    BlinkCmpKindSnippet = {
+      fg = "#${p.base0B}";
+    };
+    BlinkCmpKindColor = {
+      fg = "#${p.base0F}";
+    };
+    BlinkCmpKindFile = {
+      fg = "#${p.base05}";
+    };
+    BlinkCmpKindReference = {
+      fg = "#${p.base08}";
+    };
+    BlinkCmpKindFolder = {
+      fg = "#${p.base0D}";
+    };
+    BlinkCmpKindEnumMember = {
+      fg = "#${p.base09}";
+    };
+    BlinkCmpKindConstant = {
+      fg = "#${p.base09}";
+    };
+    BlinkCmpKindStruct = {
+      fg = "#${p.base0A}";
+    };
+    BlinkCmpKindEvent = {
+      fg = "#${p.base0A}";
+    };
+    BlinkCmpKindOperator = {
+      fg = "#${p.base0C}";
+    };
+    BlinkCmpKindTypeParameter = {
+      fg = "#${p.base0A}";
+    };
+    BlinkCmpKindNamespace = {
+      fg = "#${p.base0E}";
+    };
+    BlinkCmpKindPackage = {
+      fg = "#${p.base0E}";
+    };
+    BlinkCmpKindString = {
+      fg = "#${p.base0B}";
+    };
+    BlinkCmpKindNumber = {
+      fg = "#${p.base09}";
+    };
+    BlinkCmpKindBoolean = {
+      fg = "#${p.base09}";
+    };
+    BlinkCmpKindArray = {
+      fg = "#${p.base08}";
+    };
+    BlinkCmpKindObject = {
+      fg = "#${p.base0E}";
+    };
+    BlinkCmpKindKey = {
+      fg = "#${p.base08}";
+    };
+    BlinkCmpKindNull = {
+      fg = "#${p.base08}";
+    };
+    BlinkCmpKindCopilot = {
+      fg = "#${p.base0C}";
+    };
+    BlinkCmpKindCodeium = {
+      fg = "#${p.base0B}";
+    };
+    BlinkCmpKindTabNine = {
+      fg = "#${p.base0E}";
+    };
   };
 }
