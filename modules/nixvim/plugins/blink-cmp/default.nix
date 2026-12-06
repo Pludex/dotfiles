@@ -101,16 +101,75 @@ in
                 ellipsis = false;
                 text.__raw = ''
                   function(ctx)
-                    -- Fallback to default kind_icon if lspkind has no mapping for this item kind
-                    local icon = require("lspkind").symbolic(ctx.kind, { mode = "symbol" })
+                    local lspkind_ok, lspkind = pcall(require, "lspkind")
+                    local raw_label = ctx.label or ""
+                    local name = vim.fn.fnamemodify(raw_label, ":t")
+                    local ext = vim.fn.fnamemodify(name, ":e")
+
+                    local kind_str = ctx.kind_name and tostring(ctx.kind_name):lower() or ""
+                    local is_folder = kind_str == "folder" or ctx.kind == 19
+                    local is_file = not is_folder and (
+                      kind_str == "file"
+                      or ctx.kind == 17
+                      or (ctx.source_name == "Path" and ext ~= "")
+                    )
+
+                    if is_file then
+                      local devicons_ok, devicons = pcall(require, "nvim-web-devicons")
+                      if devicons_ok then
+                        local icon = devicons.get_icon(name, ext, { strict = true })
+                        if not icon or icon == "" then
+                          icon = devicons.get_icon(name, ext, { default = true })
+                        end
+                        if icon and icon ~= "" then
+                          return icon .. ctx.icon_gap
+                        end
+                      end
+                    elseif is_folder and lspkind_ok then
+                      local folder_icon = lspkind.symbolic("Folder", { mode = "symbol" })
+                      if folder_icon and folder_icon ~= "" then
+                        return folder_icon .. ctx.icon_gap
+                      end
+                    end
+
+                    -- Fallback to lspkind symbol or default kind_icon for remaining kinds
+                    local icon = nil
+                    if lspkind_ok then
+                      local kind_arg = ctx.kind_name or ctx.kind
+                      icon = lspkind.symbolic(kind_arg, { mode = "symbol" })
+                    end
                     if not icon or icon == "" then
-                      icon = ctx.kind_icon
+                      icon = ctx.kind_icon or ""
                     end
                     return icon .. ctx.icon_gap
                   end
                 '';
                 highlight.__raw = ''
                   function(ctx)
+                    local raw_label = ctx.label or ""
+                    local name = vim.fn.fnamemodify(raw_label, ":t")
+                    local ext = vim.fn.fnamemodify(name, ":e")
+
+                    local kind_str = ctx.kind_name and tostring(ctx.kind_name):lower() or ""
+                    local is_folder = kind_str == "folder" or ctx.kind == 19
+                    local is_file = not is_folder and (
+                      kind_str == "file"
+                      or ctx.kind == 17
+                      or (ctx.source_name == "Path" and ext ~= "")
+                    )
+
+                    if is_file then
+                      local devicons_ok, devicons = pcall(require, "nvim-web-devicons")
+                      if devicons_ok then
+                        local _, hl = devicons.get_icon(name, ext, { strict = true })
+                        if not hl or hl == "" then
+                          _, hl = devicons.get_icon(name, ext, { default = true })
+                        end
+                        if hl and hl ~= "" then
+                          return hl
+                        end
+                      end
+                    end
                     return ctx.kind_hl
                   end
                 '';
