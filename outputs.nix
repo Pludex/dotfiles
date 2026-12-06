@@ -140,7 +140,7 @@
     ./features
     ./lib
     ./modules
-    ./settings.nix
+    ./settings
     ./devshells.nix
 
     ./home/apps.nix
