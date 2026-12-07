@@ -1,8 +1,7 @@
 set -euo pipefail
 
 REPO_BASE="https://downloads.claude.ai/claude-desktop/apt/stable"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUT_FILE="${SCRIPT_DIR}/input.json"
+OUT_FILE="${PKG_DIR:?PKG_DIR is not set}/input.json"
 
 if ! command -v nix >/dev/null 2>&1; then
         echo "error: 'nix' not found on PATH - needed to compute sha256 hashes" >&2
@@ -103,6 +102,8 @@ fi
         done
         echo "}"
 } >"$OUT_FILE"
+
+(cd "$REPO_ROOT" && nix fmt -- "pkgs/claude-desktop/input.json")
 
 echo "Written to: $OUT_FILE" >&2
 cat "$OUT_FILE"

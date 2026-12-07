@@ -1,8 +1,6 @@
-#!/usr/bin/env -S nix shell nixpkgs#bash nixpkgs#curl nixpkgs#jq --command bash
-
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "${PKG_DIR:?PKG_DIR is not set}"
 
 repo="zxcloli666/SoundCloud-Desktop"
 version=$(curl -sfL "https://github.com/$repo/releases/latest/download/latest.json" | jq -r '.version')
@@ -27,4 +25,5 @@ jq -n \
         '{version: $version, "x86_64-linux": $x86, "aarch64-linux": $arm}' >sources.json.tmp
 
 mv sources.json.tmp sources.json
+(cd "$REPO_ROOT" && nix fmt -- "pkgs/soundcloud-desktop/sources.json")
 echo "Updated to $version"

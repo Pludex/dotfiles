@@ -2,7 +2,7 @@
 #! nix shell nixpkgs#bash nixpkgs#curl nixpkgs#jq nixpkgs#nodejs_22 nixpkgs#prefetch-npm-deps nixpkgs#gnutar nixpkgs#gzip nixpkgs#coreutils nixpkgs#gnugrep --command bash
 
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "${PKG_DIR:?PKG_DIR is not set}"
 
 cli_req="${1:-latest}"
 desktop_req="${2:-}"

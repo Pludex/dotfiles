@@ -1,7 +1,6 @@
-#!/usr/bin/env -S nix shell nixpkgs#curl nixpkgs#jq --command bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "${PKG_DIR:?PKG_DIR is not set}"
 
 release=$(curl -fsSL https://api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest)
 version=$(jq -r .tag_name <<<"$release")
@@ -10,3 +9,5 @@ hash=$(nix store prefetch-file --json "$url" | jq -r .hash)
 
 jq -n --arg version "$version" --arg url "$url" --arg hash "$hash" \
         '{version: $version, url: $url, hash: $hash}' >sources.json
+
+(cd "$REPO_ROOT" && nix fmt -- "pkgs/ublock-origin/sources.json")

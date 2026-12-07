@@ -1,7 +1,6 @@
-#!/usr/bin/env nix
-#! nix shell nixpkgs#curl nixpkgs#jq --command bash
 set -euo pipefail
-cd "$(dirname "$0")"
+
+cd "${PKG_DIR:?PKG_DIR is not set}"
 
 channel="${1:-stable}"
 
@@ -34,4 +33,5 @@ done
 
 chmod 644 "$tmp"
 mv "$tmp" input.json
+(cd "$REPO_ROOT" && nix fmt -- "pkgs/warp/input.json")
 echo "Updated to $version"

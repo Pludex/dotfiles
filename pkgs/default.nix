@@ -1,10 +1,33 @@
+
 let
   mkUpdateScript =
     dir: scriptFile:
-    { writeShellApplication }:
+    let
+      name = baseNameOf (toString dir);
+    in
+    {
+      writeShellApplication,
+      git,
+      curl,
+      nix,
+      jq,
+      coreutils,
+    }:
     writeShellApplication {
-      name = "update-${baseNameOf (toString dir)}";
-      text = builtins.readFile (dir + "/${scriptFile}");
+      name = "update-${name}";
+      runtimeInputs = [
+        git
+        curl
+        nix
+        jq
+        coreutils
+      ];
+      text = ''
+        REPO_ROOT="$(git rev-parse --show-toplevel)"
+        PKG_DIR="$REPO_ROOT/pkgs/${name}"
+        export REPO_ROOT PKG_DIR
+      ''
+      + builtins.readFile (dir + "/${scriptFile}");
     };
 in
 {
