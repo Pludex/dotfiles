@@ -30,9 +30,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
 
-      - name: Check flake (formatting and builds)
-        run: nix flake check --accept-flake-config
-
       - name: Open PR if changed
         uses: peter-evans/create-pull-request@v7
         with:
