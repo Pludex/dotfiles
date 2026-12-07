@@ -52,4 +52,6 @@ pkgs: {
       };
     }
   ) { };
+
+  updateScript = ./update-deps.sh;
 }
