@@ -5,16 +5,39 @@ let
   hex = types.strMatching "[0-9a-fA-F]{6}";
 
   palette = types.submodule {
-    options = lib.genAttrs
-      (map (k: "base${k}") [ "00" "01" "02" "03" "04" "05" "06" "07" "08" "09" "0A" "0B" "0C" "0D" "0E" "0F" ])
-      (_: mkOption { type = hex; });
+    options = lib.genAttrs (map (k: "base${k}") [
+      "00"
+      "01"
+      "02"
+      "03"
+      "04"
+      "05"
+      "06"
+      "07"
+      "08"
+      "09"
+      "0A"
+      "0B"
+      "0C"
+      "0D"
+      "0E"
+      "0F"
+    ]) (_: mkOption { type = hex; });
   };
 
   theme = types.submodule {
     options = {
       name = mkOption { type = types.str; };
-      author = mkOption { type = types.str; default = ""; };
-      variant = mkOption { type = types.enum [ "dark" "light" ]; };
+      author = mkOption {
+        type = types.str;
+        default = "";
+      };
+      variant = mkOption {
+        type = types.enum [
+          "dark"
+          "light"
+        ];
+      };
       palette = mkOption { type = palette; };
     };
   };
@@ -36,7 +59,12 @@ let
           default = "127.0.0.1";
         };
         exposure = mkOption {
-          type = types.enum [ "none" "loopback" "lan" "public" ];
+          type = types.enum [
+            "none"
+            "loopback"
+            "lan"
+            "public"
+          ];
           default = "loopback";
         };
         ports = mkOption {
