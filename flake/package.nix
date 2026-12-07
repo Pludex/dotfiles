@@ -21,7 +21,8 @@ let
 
   validName = s: builtins.match "[A-Za-z_][A-Za-z0-9_'-]*" s != null;
 
-  isLeaf = v: types.path.check v || lib.isFunction v;
+  isLeaf =
+    v: builtins.isPath v || lib.isFunction v || lib.isDerivation v || (lib.isAttrs v && v ? package);
 
   normRel = p: lib.removeSuffix "/" (lib.removePrefix "/" p);
 
@@ -30,7 +31,7 @@ let
   # pathExists guards readFileType, which fails on paths not tracked by git.
   subDirOf =
     pkgsRel: leaf:
-    if pkgsRel == null || !(types.path.check leaf) || !(builtins.pathExists leaf) then
+    if pkgsRel == null || !(builtins.isPath leaf) || !(builtins.pathExists leaf) then
       null
     else
       let
@@ -45,6 +46,35 @@ let
       else
         null;
 
+  # Normalize any leaf into an attrs with a `package` field.
+  load =
+    pkgs: name: leaf:
+    let
+      v =
+        if builtins.isPath leaf then
+          let
+            f = import leaf;
+          in
+          if lib.isFunction f && lib.functionArgs f == { } then f pkgs else pkgs.callPackage leaf { }
+        else if lib.isFunction leaf then
+          leaf pkgs
+        else
+          leaf;
+
+      describe = if builtins.isPath leaf then "path ${toString leaf}" else "value";
+
+      keys = if lib.isAttrs v then builtins.attrNames v else [ ];
+    in
+    if lib.isDerivation v then
+      { package = v; }
+    else if lib.isAttrs v && v ? package then
+      v
+    else
+      throw ''
+        myPkgs.${name} (${describe}) must evaluate to a derivation or an attrs with a `package` field.
+        Got ${builtins.typeOf v} with keys: [ ${lib.concatStringsSep ", " keys} ]
+      '';
+
   build =
     pkgs: pkgsRel: name: leaf:
     let
@@ -57,8 +87,7 @@ let
         else
           "${normRel pkgsRel}/${sub}";
 
-      loaded = if types.path.check leaf then import leaf else leaf;
-      raw = if lib.isFunction loaded then loaded pkgs else loaded;
+      raw = load pkgs name leaf;
 
       spec = {
         updateScript = null;
@@ -101,7 +130,7 @@ let
     {
       inherit name updateScript;
       cache = spec.ci.cache;
-      package = lib.extendDerivation (extras != { }) extras raw.package;
+      package = lib.extendDerivation true extras spec.package;
     };
 
   problems = lib.concatMap (
@@ -110,9 +139,12 @@ let
       leaf = cfg.${name};
     in
     lib.optional (!(validName name)) "myPkgs.\"${name}\": invalid name"
-    ++ lib.optional (!(isLeaf leaf)) "myPkgs.\"${name}\": must be a path or a function"
-    ++ lib.optional (types.path.check leaf && !(builtins.pathExists leaf))
-      "myPkgs.\"${name}\": path '${toString leaf}' does not exist. Check the spelling, and `git add` it if it is new"
+    ++ lib.optional (
+      !(isLeaf leaf)
+    ) "myPkgs.\"${name}\": must be a path, a function, a derivation, or an attrs with a `package` field"
+    ++
+      lib.optional (builtins.isPath leaf && !(builtins.pathExists leaf))
+        "myPkgs.\"${name}\": path '${toString leaf}' does not exist. Check the spelling, and `git add` it if it is new"
   ) (lib.attrNames cfg);
 
   failOn =
@@ -140,10 +172,13 @@ in
       default = { };
       description = ''
         Flat package registry, exposed as `pkgs.myPkgs.<name>`.
-        Each leaf is a path (a `.nix` file or a directory with `default.nix`) or a
-        function `pkgs: { ... }`. The result must have `package`, and may have
-        `updateScript` (a `.sh` path or a package), `updateRuntimeInputs`, `ci.cache`,
-        and any extra attributes, which become `passthru` of the package.
+        Each entry is one of:
+        - a path (a `.nix` file or a directory with `default.nix`), called with `callPackage`;
+        - a function `pkgs: ...`, called with `pkgs`;
+        - a derivation or an attrs with a `package` field.
+        A path or function must return a derivation or an attrs with `package`.
+        The attrs may also contain `updateScript` (a `.sh` path or a package),
+        `updateRuntimeInputs`, `ci.cache`, and extra attributes that become `passthru`.
       '';
     };
 
