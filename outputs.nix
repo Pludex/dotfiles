@@ -3,7 +3,7 @@
   home = {
     default = {
       profile = "desktop";
-      desktop = "niri";
+      desktop = "hyprland";
       system = "x86_64-linux";
     };
 
