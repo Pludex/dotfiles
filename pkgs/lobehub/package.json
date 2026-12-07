@@ -1,6 +1,11 @@
 {
   "name": "@lobehub/cli",
-  "version": "0.0.62",
+  "version": "0.0.424",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lobehub/lobehub",
+    "directory": "apps/cli"
+  },
   "type": "module",
   "bin": {
     "lh": "dist/index.js",
@@ -17,6 +22,7 @@
     "man"
   ],
   "dependencies": {
+    "@lydell/node-pty": "1.2.0-beta.15",
     "ws": "^8.21.0"
   },
   "engines": {
@@ -25,5 +31,6 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
-  }
+  },
+  "gitHead": "28243a06ee0400620f2ff2104085354d0c3a62e8"
 }
