@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Wrapper around nix: dotfiles-aware installables, nom output, and nh subcommands."""
 
+import getpass
 import json
 import os
 import re
@@ -42,12 +43,26 @@ VALUE_FLAGS = {
     "-f": 1, "--file": 1, "-A": 1, "--attr": 1, "--expr": 1, "--apply": 1,
     "-H": 1, "--hostname": 1, "-s": 1, "--specialisation": 1,
     "--target-host": 1, "--build-host": 1, "--root": 1,
+    "-k": 1, "--keep": 1, "-u": 1, "--unset": 1, "--redirect": 2,
 }
 
+# Flags accepted by `nix shell` / `nix develop` but not by `nix build` / `nix print-dev-env`
+EXEC_ONLY_FLAGS = {
+    "-i": 0, "--ignore-environment": 0,
+    "-k": 1, "--keep": 1, "-u": 1, "--unset": 1,
+    "--build": 0, "--configure": 0, "--check": 0, "--install": 0,
+    "--installcheck": 0, "--unpack": 0, "--patch": 0, "--redirect": 2,
+}
+
+COMMAND_FLAGS = {"-c", "--command"}
 FILE_FLAGS = {"-f", "--file", "--expr", "-A", "--attr"}
 
 INSTALLABLE_SUBS = {"eval", "path-info", "log", "copy", "why-depends",
                     "print-dev-env", "bundle"}
+NOM_SUBS = {"print-dev-env", "bundle"}
+
+PROFILE_INSTALL_SUBS = {"install", "add"}
+PROFILE_BUILD_SUBS = {"install", "add", "upgrade"}
 
 NH_FLAKE_SUBS = {"switch", "boot", "test", "build", "repl"}
 DIFF_SUBS = {"switch", "boot", "test"}
@@ -56,21 +71,37 @@ NH_GLOBAL_FLAGS = {"-h", "--help", "-V", "--version"}
 NH_VERBOSITY = re.compile(r"-[vq]+")
 CLEAN_KEEP_FLAGS = {"-k", "--keep", "-K", "--keep-since"}
 FLAKE_LOCK_SUBS = {"update", "lock"}
-WRAPPER_FLAGS = {"--allow-write", "--no-nom", "--yes", "--show-resolved",
-                 "--show-cmd", "--show-diff"}
+WRAPPER_FLAGS = {"--allow-write", "--no-nom", "--no-prebuild", "--yes",
+                 "--show-resolved", "--show-cmd", "--show-diff",
+                 "--unfree", "--insecure", "--broken"}
 LOCK_ERROR = re.compile(r"lock file|no-write-lock-file", re.IGNORECASE)
 
+ALLOW_ENV = {
+    "unfree": "NIXPKGS_ALLOW_UNFREE",
+    "insecure": "NIXPKGS_ALLOW_INSECURE",
+    "broken": "NIXPKGS_ALLOW_BROKEN",
+}
+
 DRY_RUN = False
+ENV_OVERRIDES = {}
 
 
 @dataclass(frozen=True)
 class Opts:
     allow_write: bool = False
     use_nom: bool = True
+    no_prebuild: bool = False
     yes: bool = False
     show_resolved: bool = False
     show_cmd: bool = False
     show_diff: bool = False
+    unfree: bool = False
+    insecure: bool = False
+    broken: bool = False
+
+    @property
+    def impure(self):
+        return self.unfree or self.insecure or self.broken
 
 
 def die(msg, code=1):
@@ -83,7 +114,7 @@ def nix(*args):
 
 
 def base_env():
-    return os.environ.copy()
+    return {**os.environ, **ENV_OVERRIDES}
 
 
 def config_env():
@@ -100,6 +131,12 @@ def nh_env():
     env["PATH"] = os.path.dirname(NOM) + os.pathsep + env.get("PATH", "")
     env["NIXW_NO_NOM"] = "1"
     return env
+
+
+def nom_active(opts):
+    if not opts.use_nom or DRY_RUN or os.environ.get("NIXW_NO_NOM"):
+        return False
+    return sys.stderr.isatty()
 
 
 def exec_cmd(cmd, env):
@@ -120,7 +157,7 @@ def confirm(opts):
     if opts.yes:
         return True
     try:
-        ans = input("Gõ 'yes' để tiếp tục: ")
+        ans = input("Type 'yes' to continue: ")
     except EOFError:
         ans = ""
     return ans.strip() == "yes"
@@ -132,10 +169,14 @@ def parse_wrapper_flags(argv):
     opts = Opts(
         allow_write="--allow-write" in own,
         use_nom="--no-nom" not in own,
+        no_prebuild="--no-prebuild" in own,
         yes="--yes" in own,
         show_resolved="--show-resolved" in own,
         show_cmd="--show-cmd" in own,
         show_diff="--show-diff" in own,
+        unfree="--unfree" in own,
+        insecure="--insecure" in own,
+        broken="--broken" in own,
     )
     return opts, [a for a in own if a not in WRAPPER_FLAGS] + tail
 
@@ -159,6 +200,28 @@ def positional_indices(args):
 
 def uses_file_input(args):
     return any(a.split("=", 1)[0] in FILE_FLAGS for a in args if a.startswith("-"))
+
+
+def strip_flags(args, flags):
+    out = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        name = a.split("=", 1)[0]
+        if name in flags:
+            if "=" not in a:
+                i += flags[name]
+        else:
+            out.append(a)
+        i += 1
+    return out
+
+
+def split_command(args):
+    for i, a in enumerate(args):
+        if a == "--" or a in COMMAND_FLAGS:
+            return args[:i], args[i + 1:]
+    return args, []
 
 
 def resolve(inst, allow_write):
@@ -193,26 +256,29 @@ def rewrite_dotfiles_only(rest, allow_write):
             rest[i] = resolve(rest[i], allow_write)
 
 
-def rewrite_args(rest, opts):
+def rewrite_args(rest, opts, first_only=False):
     if uses_file_input(rest):
         rewrite_dotfiles_only(rest, opts.allow_write)
     else:
-        rewrite_installables(rest, opts)
+        rewrite_installables(rest, opts, first_only)
 
 
-def lock_args(opts):
-    return [] if opts.allow_write else ["--no-write-lock-file"]
+def eval_args(opts):
+    args = [] if opts.allow_write else ["--no-write-lock-file"]
+    if opts.impure:
+        args.append("--impure")
+    return args
 
 
-def run_with_nom(cmd, opts, nix_cmd=True):
+def run_with_nom(cmd, opts, nix_cmd=True, stdout=None):
     env = base_env()
-    if DRY_RUN or not opts.use_nom or os.environ.get("NIXW_NO_NOM") or not sys.stderr.isatty():
+    if not nom_active(opts):
         return run_cmd(cmd, env)
 
     if nix_cmd:
-        cmd = [cmd[0], "--log-format", "internal-json", *cmd[1:]]
+        cmd = [cmd[0], "--log-format", "internal-json", "-v", *cmd[1:]]
 
-    proc = subprocess.Popen(cmd, env=env, stderr=subprocess.PIPE,
+    proc = subprocess.Popen(cmd, env=env, stdout=stdout, stderr=subprocess.PIPE,
                             text=True, errors="replace")
     nom = subprocess.Popen([NOM, "--json"], stdin=subprocess.PIPE,
                            text=True, env=env)
@@ -238,49 +304,79 @@ def run_with_nom(cmd, opts, nix_cmd=True):
         nom.wait()
 
     if rc and saw_lock_error and not opts.allow_write:
-        print("nix: flake.lock cần cập nhật. Chạy lại với --allow-write nếu muốn ghi.",
+        print("nix: flake.lock needs updating. Re-run with --allow-write to write it.",
               file=sys.stderr)
     return rc
 
 
+def prebuild(args, opts):
+    if opts.no_prebuild or not nom_active(opts):
+        return
+    if not (positional_indices(args) or uses_file_input(args)):
+        return
+    cmd = nix("build", "--no-link", *eval_args(opts), *strip_flags(args, EXEC_ONLY_FLAGS))
+    rc = run_with_nom(cmd, opts)
+    if rc:
+        sys.exit(rc)
+
+
 def cmd_build(rest, opts):
     rewrite_args(rest, opts)
-    cmd = nix("build", *lock_args(opts), *rest)
+    cmd = nix("build", *eval_args(opts), *rest)
     if "--json" in rest:
         return run_cmd(cmd, base_env())
     return run_with_nom(cmd, opts)
 
 
 def cmd_shell(rest, opts):
-    rewrite_args(rest, opts)
-    installables = [] if uses_file_input(rest) else [rest[i] for i in positional_indices(rest)]
-    if "--" in rest:
-        k = rest.index("--")
-        prog = rest[k + 1:]
-        rest = rest[:k] + (["-c", *prog] if prog else [])
-    if installables:
-        rc = run_with_nom(nix("build", "--no-link", *lock_args(opts), *installables), opts)
+    args, command = split_command(rest)
+    rewrite_args(args, opts)
+    prebuild(args, opts)
+    cmd = nix("shell", *eval_args(opts), *args, *(["-c", *command] if command else []))
+    exec_cmd(cmd, base_env())
+
+
+def cmd_run(rest, opts):
+    k = rest.index("--") if "--" in rest else len(rest)
+    args, tail = rest[:k], rest[k:]
+    rewrite_args(args, opts, first_only=True)
+    pos = positional_indices(args)
+    prebuild(args[:pos[0] + 1] if pos else args, opts)
+    exec_cmd(nix("run", *eval_args(opts), *args, *tail), base_env())
+
+
+def cmd_develop(rest, opts):
+    args, command = split_command(rest)
+    rewrite_args(args, opts, first_only=True)
+    if nom_active(opts) and not opts.no_prebuild:
+        probe = nix("print-dev-env", *eval_args(opts), *strip_flags(args, EXEC_ONLY_FLAGS))
+        rc = run_with_nom(probe, opts, stdout=subprocess.DEVNULL)
         if rc:
             return rc
-    exec_cmd(nix("shell", *lock_args(opts), *rest), base_env())
-
-
-def cmd_exec(sub, rest, opts):
-    rewrite_installables(rest, opts, first_only=True)
-    exec_cmd(nix(sub, *lock_args(opts), *rest), base_env())
+    cmd = nix("develop", *eval_args(opts), *args, *(["-c", *command] if command else []))
+    exec_cmd(cmd, base_env())
 
 
 def cmd_profile(rest, opts):
-    if not rest or rest[0] not in ("install", "add"):
-        exec_cmd(nix("profile", *rest), base_env())
+    if not rest:
+        exec_cmd(nix("profile"), base_env())
     sub, args = rest[0], rest[1:]
-    rewrite_args(args, opts)
-    exec_cmd(nix("profile", sub, *lock_args(opts), *args), base_env())
+    if sub in PROFILE_INSTALL_SUBS:
+        rewrite_args(args, opts)
+        cmd = nix("profile", sub, *eval_args(opts), *args)
+    else:
+        cmd = nix("profile", *rest)
+    if sub in PROFILE_BUILD_SUBS:
+        return run_with_nom(cmd, opts)
+    exec_cmd(cmd, base_env())
 
 
 def cmd_installables(sub, rest, opts):
     rewrite_args(rest, opts)
-    exec_cmd(nix(sub, *lock_args(opts), *rest), base_env())
+    cmd = nix(sub, *eval_args(opts), *rest)
+    if sub in NOM_SUBS:
+        return run_with_nom(cmd, opts)
+    exec_cmd(cmd, base_env())
 
 
 def cmd_flake(rest, opts):
@@ -289,11 +385,40 @@ def cmd_flake(rest, opts):
     sub, args = rest[0], rest[1:]
     if sub in FLAKE_LOCK_SUBS:
         if not opts.allow_write:
-            die(f"'nix flake {sub}' sẽ ghi flake.lock ở thư mục hiện tại. "
-                "Thêm --allow-write nếu đúng ý bạn.")
+            die(f"'nix flake {sub}' would write flake.lock in the current directory. "
+                "Add --allow-write if that is what you want.")
     else:
         rewrite_dotfiles_only(args, opts.allow_write)
-    exec_cmd(nix("flake", sub, *args), base_env())
+    cmd = nix("flake", sub, *args)
+    if sub == "check":
+        return run_with_nom(cmd, opts)
+    exec_cmd(cmd, base_env())
+
+
+def is_flake_ref(ref):
+    if ref in ("nixpkgs", "dotfiles") or ref.startswith(("nixpkgs/", ".", "/", "~")):
+        return True
+    return "#" in ref or ":" in ref
+
+
+def cmd_search(rest, opts):
+    pos = positional_indices(rest)
+    if pos and not is_flake_ref(rest[pos[0]]):
+        rest.insert(pos[0], "nixpkgs")
+    rewrite_dotfiles_only(rest, opts.allow_write)
+    exec_cmd(nix("search", *rest), base_env())
+
+
+def cmd_update(rest, _opts):
+    exec_cmd(nix("flake", "update", "--flake", DOTFILES, *rest), base_env())
+
+
+def cmd_size(rest, opts):
+    rewrite_args(rest, opts)
+    rc = run_with_nom(nix("build", "--no-link", *eval_args(opts), *rest), opts)
+    if rc or DRY_RUN:
+        return rc
+    exec_cmd(nix("path-info", "-Sh", *eval_args(opts), *rest), base_env())
 
 
 def cmd_passthrough(sub, rest, opts):
@@ -312,7 +437,7 @@ def cmd_install(rest, opts):
     if "--root" in rest:
         i = rest.index("--root")
         if i + 1 >= len(rest):
-            die("--root cần một đường dẫn")
+            die("--root requires a path")
         root = rest[i + 1]
         del rest[i:i + 2]
 
@@ -320,14 +445,14 @@ def cmd_install(rest, opts):
     host = rest[pos[0]] if pos else socket.gethostname()
 
     if os.geteuid() != 0:
-        die("nix os install cần quyền root, hãy chạy với sudo")
+        die("nix os install requires root, run it with sudo")
     if not os.path.ismount(root):
-        die(f"{root} chưa được mount")
+        die(f"{root} is not mounted")
 
-    print(f"Cài host '{host}' từ {DOTFILES} vào {root}.")
-    print("Dữ liệu hiện có dưới root này có thể bị ghi đè.")
+    print(f"Installing host '{host}' from {DOTFILES} into {root}.")
+    print("Existing data under this root may be overwritten.")
     if not confirm(opts):
-        die("đã hủy", 130)
+        die("cancelled", 130)
 
     installer = shutil.which("nixos-install") or "/run/current-system/sw/bin/nixos-install"
     cmd = [installer, "--flake", f"{DOTFILES}#{host}", "--root", root, *extra]
@@ -350,16 +475,45 @@ def split_nh_globals(args):
     return out, args[i:]
 
 
-def show_closure_diff(kind, host, opts):
+def home_profile():
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    return state / "nix/profiles/home-manager"
+
+
+def default_name(kind):
+    if kind == "home":
+        return f"{getpass.getuser()}@{socket.gethostname()}"
+    return socket.gethostname()
+
+
+def diff_spec(kind, name):
+    if kind == "home":
+        return f'homeConfigurations."{name}".activationPackage', str(home_profile())
     attr_set = "nixosConfigurations" if kind == "os" else "darwinConfigurations"
-    attr = f"{DOTFILES}#{attr_set}.{host}.config.system.build.toplevel"
-    proc = subprocess.run(nix("build", "--no-link", "--print-out-paths", attr),
-                          env=base_env(), text=True, stdout=subprocess.PIPE)
+    return f"{attr_set}.{name}.config.system.build.toplevel", "/run/current-system"
+
+
+def show_closure_diff(kind, name, opts):
+    attr, current = diff_spec(kind, name)
+    target = f"{DOTFILES}#{attr}"
+    rc = run_with_nom(nix("build", "--no-link", target), opts)
+    if rc:
+        die("build failed, cannot show diff", rc)
+    if DRY_RUN:
+        return
+    proc = subprocess.run(nix("path-info", target), env=base_env(),
+                          text=True, stdout=subprocess.PIPE)
     if proc.returncode != 0:
-        die("build thất bại, không hiển thị được diff", proc.returncode)
-    new_path = proc.stdout.strip().splitlines()[-1]
-    subprocess.call(nix("store", "diff-closures", "/run/current-system", new_path),
+        die("could not resolve the built path", proc.returncode)
+    subprocess.call(nix("store", "diff-closures", current, proc.stdout.strip()),
                     env=base_env())
+
+
+def cmd_diff(kind, rest, opts):
+    pos = positional_indices(rest)
+    name = rest[pos[0]] if pos else default_name(kind)
+    show_closure_diff(kind, name, opts)
+    return 0
 
 
 def cmd_nh(kind, rest, opts):
@@ -370,6 +524,8 @@ def cmd_nh(kind, rest, opts):
     sub, rest = rest[0], rest[1:]
     if kind == "os" and sub == "install":
         return cmd_install(rest, opts)
+    if sub == "diff":
+        return cmd_diff(kind, rest, opts)
 
     if sub in NH_FLAKE_SUBS:
         pos = positional_indices(rest)
@@ -385,7 +541,7 @@ def cmd_nh(kind, rest, opts):
         if opts.show_diff and kind in ("os", "darwin") and sub in DIFF_SUBS and not DRY_RUN:
             show_closure_diff(kind, host, opts)
             if not confirm(opts):
-                die("đã hủy", 130)
+                die("cancelled", 130)
 
         rest.append(target)
 
@@ -407,10 +563,13 @@ HANDLERS = {
     "clean": cmd_clean,
     "build": cmd_build,
     "shell": cmd_shell,
-    "run": partial(cmd_exec, "run"),
-    "develop": partial(cmd_exec, "develop"),
+    "run": cmd_run,
+    "develop": cmd_develop,
     "profile": cmd_profile,
     "flake": cmd_flake,
+    "search": cmd_search,
+    "update": cmd_update,
+    "size": cmd_size,
     **{sub: partial(cmd_installables, sub) for sub in INSTALLABLE_SUBS},
 }
 
@@ -419,6 +578,7 @@ def main(argv):
     global DRY_RUN
     opts, args = parse_wrapper_flags(argv)
     DRY_RUN = opts.show_cmd
+    ENV_OVERRIDES.update({var: "1" for attr, var in ALLOW_ENV.items() if getattr(opts, attr)})
 
     if not args:
         exec_cmd(nix(), base_env())

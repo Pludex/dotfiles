@@ -28,6 +28,8 @@ pkgs: {
         flakeIgnore = [
           "E501"
           "E265"
+          "W503"
+          "W504"
         ];
       } ./nix.py;
     in
