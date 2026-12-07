@@ -1,12 +1,12 @@
 {
   "x86_64": {
-    "url": "https://releases.warp.dev/stable/v0.2026.09.16.08.27.stable_02/warp-terminal-v0.2026.09.16.08.27.stable_02-1-x86_64.pkg.tar.zst",
-    "sha256": "sha256-Q67uVy1EfmCwPIzLER5KfWVL8XNKyNirN5MMfeq90NQ=",
-    "version": "0.2026.09.16.08.27.stable_02"
+    "url": "https://releases.warp.dev/stable/v0.2026.12.02.08.21.stable_02/warp-terminal-v0.2026.12.02.08.21.stable_02-1-x86_64.pkg.tar.zst",
+    "sha256": "sha256-OhY2be7coNWSI58aQGxGWe9Tn/PbPkqzePAI84v1aBY=",
+    "version": "0.2026.12.02.08.21.stable_02"
   },
   "aarch64": {
-    "url": "https://releases.warp.dev/stable/v0.2026.09.16.08.27.stable_02/warp-terminal-v0.2026.09.16.08.27.stable_02-1-aarch64.pkg.tar.zst",
-    "sha256": "sha256-mCehwcfJl0sXUKZy/D9wKbkBHPt1s/nycKCJGlBNLgg=",
-    "version": "0.2026.09.16.08.27.stable_02"
+    "url": "https://releases.warp.dev/stable/v0.2026.12.02.08.21.stable_02/warp-terminal-v0.2026.12.02.08.21.stable_02-1-aarch64.pkg.tar.zst",
+    "sha256": "sha256-CBPvGUA849ex2qCldxh8yMed08fJNcPPkoIvsB2ejAc=",
+    "version": "0.2026.12.02.08.21.stable_02"
   }
 }
