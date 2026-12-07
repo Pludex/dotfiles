@@ -1,22 +1,48 @@
+let
+  mkUpdateScript =
+    dir: scriptFile:
+    { writeShellApplication }:
+    writeShellApplication {
+      name = "update-${baseNameOf (toString dir)}";
+      text = builtins.readFile (dir + "/${scriptFile}");
+    };
+in
 {
   myPkgs = {
     assets.path = ./assets;
     audio-manager.path = ./audio-manager;
     brightness-control.path = ./brightness-control;
+
     claude-desktop.path = ./claude-desktop;
+    claude-desktop.updateScript = mkUpdateScript ./claude-desktop "update.sh";
+
     clipboard.path = ./clipboard;
+
     lobehub.path = ./lobehub;
+    lobehub.updateScript = mkUpdateScript ./lobehub "update.sh";
+
     msbuild-ls.path = ./msbuild-ls;
+    msbuild-ls.updateScript = mkUpdateScript ./msbuild-ls "update-deps.sh";
+
     patchy-cnb.path = ./patchy-cnb;
     schemes.path = ./schemes;
+
     soundcloud.path = ./soundcloud;
+    soundcloud.updateScript = mkUpdateScript ./soundcloud "update.sh";
+
     "vimPlugins.treesitter-kanata".path = ./treesitter-kanata;
     vaultwarden-sync.path = ./vaultwarden-sync;
     vivaldi-sync.path = ./vivaldi-sync;
     volume-control.path = ./volume-control;
+
     warp.path = ./warp;
+    warp.updateScript = mkUpdateScript ./warp "update.sh";
+
     wps.path = ./wps;
+
     soundcloud-desktop.path = ./soundcloud-desktop;
+    soundcloud-desktop.updateScript = mkUpdateScript ./soundcloud-desktop "update.sh";
+
     nix.path = ./nix;
 
     icons.path = ./icons.nix;
