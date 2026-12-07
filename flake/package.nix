@@ -12,10 +12,7 @@ let
   cfg = config.myPkgs;
   root = toString inputs.self.outPath;
 
-  pkgType = "myPkg";
-
   knownKeys = [
-    "_type"
     "package"
     "updateScript"
     "updateRuntimeInputs"
@@ -24,17 +21,15 @@ let
 
   validName = s: builtins.match "[A-Za-z_][A-Za-z0-9_'-]*" s != null;
 
-  isPkgAttrs = v: lib.isAttrs v && (v._type or null) == pkgType;
-
-  isEntry = v: lib.isPath v || isPkgAttrs v;
+  isLeaf = v: types.path.check v || lib.isFunction v;
 
   normRel = p: lib.removeSuffix "/" (lib.removePrefix "/" p);
 
-  # Thư mục (tương đối với thư mục pkgs) chứa leaf dạng path.
-  # "" nếu leaf nằm ngay trong pkgs, null nếu leaf không nằm trong pkgs hoặc không phải path.
+  # Đường dẫn thư mục (tương đối với thư mục pkgs) chứa leaf.
+  # Trả về "" nếu leaf nằm ngay trong pkgs, null nếu không nằm trong pkgs.
   subDirOf =
     pkgsRel: leaf:
-    if pkgsRel == null || !(lib.isPath leaf) then
+    if pkgsRel == null || !(types.path.check leaf) then
       null
     else
       let
@@ -49,23 +44,7 @@ let
       else
         null;
 
-  # Chuẩn hóa một entry thành attrs có _type = "myPkg".
-  # Path được gọi bằng callPackage, kết quả là derivation hoặc attrs có _type.
-  load =
-    pkgs: leaf:
-    let
-      v = if lib.isPath leaf then pkgs.callPackage leaf { } else leaf;
-    in
-    if lib.isDerivation v then
-      {
-        _type = pkgType;
-        package = v;
-      }
-    else if isPkgAttrs v then
-      v
-    else
-      throw "myPkgs entry must evaluate to a derivation or an attrs with _type = \"${pkgType}\"";
-
+  # Chuẩn hóa một leaf thành record: name, cache, package, updateScript.
   build =
     pkgs: pkgsRel: name: leaf:
     let
@@ -78,7 +57,8 @@ let
         else
           "${normRel pkgsRel}/${sub}";
 
-      raw = load pkgs leaf;
+      loaded = if types.path.check leaf then import leaf else leaf;
+      raw = if lib.isFunction loaded then loaded pkgs else loaded;
 
       spec = {
         updateScript = null;
@@ -120,22 +100,13 @@ let
     {
       inherit name updateScript;
       cache = spec.ci.cache;
-      package = lib.extendDerivation true (
-        extras
-        // {
-          inherit updateScript;
-          ci = spec.ci;
-          cache = spec.ci.cache;
-        }
-      ) spec.package;
+      package = lib.extendDerivation (extras != { }) extras raw.package;
     };
 
   problems = lib.concatMap (
     name:
     lib.optional (!(validName name)) "myPkgs.\"${name}\": invalid name"
-    ++ lib.optional (
-      !(isEntry cfg.${name})
-    ) "myPkgs.\"${name}\": must be a path or an attrs with _type = \"${pkgType}\""
+    ++ lib.optional (!(isLeaf cfg.${name})) "myPkgs.\"${name}\": must be a path or a function"
   ) (lib.attrNames cfg);
 
   failOn =
@@ -163,12 +134,10 @@ in
       default = { };
       description = ''
         Flat package registry, exposed as `pkgs.myPkgs.<name>`.
-        Each entry is either:
-        - a path (a `.nix` file or a directory with `default.nix`), called with
-          `callPackage`. It must return a derivation or an attrs with `_type = "myPkg"`.
-        - an attrs with `_type = "myPkg"`, containing `package`, and optionally
-          `updateScript` (a `.sh` path or a package), `updateRuntimeInputs`, `ci.cache`,
-          and any extra attributes, which become `passthru` of the package.
+        Each leaf is a path (a `.nix` file or a directory with `default.nix`) or a
+        function `pkgs: { ... }`. The result must have `package`, and may have
+        `updateScript` (a `.sh` path or a package), `updateRuntimeInputs`, `ci.cache`,
+        and any extra attributes, which become `passthru` of the package.
       '';
     };
 
