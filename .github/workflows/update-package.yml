@@ -24,11 +24,15 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
 
       - uses: DeterminateSystems/nix-installer-action@v16
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run ci-update
         run: nix run .#ci-update
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          NIX_CONFIG: |
+            access-tokens = github.com=${{ steps.app-token.outputs.token }}
 
       - name: Open PR if changed
         uses: peter-evans/create-pull-request@v7
