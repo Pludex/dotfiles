@@ -8,95 +8,85 @@ let
   inherit (lib) mkOption types;
 
   cachixCfg = config.pureBase.cachix;
-
-  sourceType = lib.mkOptionType {
-    name = "packageSource";
-    description = "path, function or attribute set";
-    descriptionClass = "noun";
-    check = x: lib.isFunction x || builtins.isAttrs x || types.path.check x;
-    merge = lib.mergeEqualOption;
-  };
-
-  pkgSpecType = types.submodule {
-    options = {
-      path = mkOption {
-        type = sourceType;
-        description = ''
-          File or function passed to `callPackage`, or an attribute set used as-is
-          (`extraArgs` is ignored in that case).
-        '';
-      };
-
-      extraArgs = mkOption {
-        type = types.attrsOf types.raw;
-        default = { };
-        description = "Additional arguments forwarded to `callPackage`.";
-      };
-
-      ci.cache = mkOption {
-        type = types.nullOr types.str;
-        default = "main";
-        description = ''
-          Key of `pureBase.cachix` this package is pushed to by CI.
-          `null` excludes it from `ciPackages`.
-        '';
-      };
-
-      updateScript = mkOption {
-        type = types.nullOr sourceType;
-        default = null;
-        description = ''
-          Package providing the update script (same forms as `path`). It must set
-          `meta.mainProgram`. It runs from the repo root with `PKG_NAME` set.
-        '';
-      };
-    };
-  };
-
   cfg = config.myPkgs;
-  names = lib.attrNames cfg;
-  segsOf = lib.splitString ".";
-  flatKey = name: lib.concatStringsSep "-" (segsOf name);
 
-  resolve =
-    callPackage: src: extraArgs:
-    if builtins.isAttrs src then src else callPackage src extraArgs;
+  validName = s: builtins.match "[A-Za-z_][A-Za-z0-9_'-]*" s != null;
 
-  validSeg = s: builtins.match "[A-Za-z_][A-Za-z0-9_'-]*" s != null;
+  knownKeys = [
+    "package"
+    "updateScript"
+    "updateRuntimeInputs"
+    "ci"
+  ];
+
+  leafType = types.oneOf [
+    types.path
+    types.raw
+  ];
+
+  isLeaf = v: types.path.check v || lib.isFunction v;
+
+  # Chuẩn hóa một leaf thành attrset có đủ field, tách phần extra thành passthru.
+  build =
+    pkgs: name: leaf:
+    let
+      loaded = if types.path.check leaf then import leaf else leaf;
+      raw = if lib.isFunction loaded then loaded pkgs else loaded;
+
+      spec = {
+        updateScript = null;
+        updateRuntimeInputs = [ ];
+      }
+      // raw
+      // {
+        ci = {
+          cache = "main";
+        }
+        // (raw.ci or { });
+      };
+
+      extras = removeAttrs raw knownKeys;
+      updateName = "update-${name}";
+
+      updateScript =
+        let
+          s = spec.updateScript;
+        in
+        if s == null then
+          null
+        else if lib.isDerivation s then
+          s
+        else
+          pkgs.writeShellApplication {
+            name = updateName;
+            runtimeInputs = spec.updateRuntimeInputs;
+            text = ''
+              export PKG_NAME=${lib.escapeShellArg name}
+              echo "[myPkgs] $PKG_NAME: running ${updateName} in $PWD"
+              ${builtins.readFile s}
+            '';
+          };
+    in
+    {
+      inherit name updateScript;
+      cache = spec.ci.cache;
+      package = lib.extendDerivation (extras != { }) extras raw.package;
+    };
 
   problems =
-    lib.concatMap (
-      name:
-      let
-        segs = segsOf name;
-      in
-      lib.optional (!(lib.all validSeg segs)) "myPkgs.\"${name}\": invalid path segment"
-      ++ lib.concatMap (
-        n:
-        let
-          prefix = lib.concatStringsSep "." (lib.take n segs);
-        in
-        lib.optional (builtins.hasAttr prefix cfg) "myPkgs.\"${prefix}\" is both a package and a namespace of \"${name}\""
-      ) (lib.range 1 (lib.length segs - 1))
-    ) names
+    lib.concatMap (name: lib.optional (!(validName name)) "myPkgs.\"${name}\": invalid name") (
+      lib.attrNames cfg
+    )
     ++ lib.concatMap (
       name:
       let
-        c = cfg.${name}.ci.cache;
+        leaf = cfg.${name};
       in
-      lib.optional (c != null && !(cachixCfg ? ${c})) "myPkgs.\"${name}\": unknown cache '${c}'"
-    ) names
-    ++ lib.concatLists (
-      lib.mapAttrsToList (
-        flat: ns:
-        lib.optional (
-          lib.length ns > 1
-        ) "flat key '${flat}' is produced by: ${lib.concatStringsSep ", " ns}"
-      ) (lib.groupBy flatKey names)
-    );
+      lib.optional (!(isLeaf leaf)) "myPkgs.\"${name}\": must be a path or a function"
+    ) (lib.attrNames cfg);
 
-  validated =
-    v: if problems == [ ] then v else throw ("package.nix:\n" + lib.concatStringsSep "\n" problems);
+  failOn =
+    errs: v: if errs == [ ] then v else throw ("package.nix:\n" + lib.concatStringsSep "\n" errs);
 in
 {
   imports = [
@@ -107,7 +97,7 @@ in
         default = { };
         description = ''
           Packages built by CI and pushed to Cachix. Opt-in registry, distinct from
-          `packages`. Always flat.
+          `packages`.
         '';
       };
       file = ./package.nix;
@@ -116,11 +106,14 @@ in
 
   options = {
     myPkgs = mkOption {
-      type = types.attrsOf pkgSpecType;
+      type = types.attrsOf leafType;
       default = { };
       description = ''
-        Package registry. Each key is the dotted path under `pkgs.myPkgs`
-        (e.g. `"vimPlugins.foo"`), so equal names in different namespaces are distinct.
+        Flat package registry, exposed as `pkgs.myPkgs.<name>`.
+        Each leaf is a path (a `.nix` file or a directory with `default.nix`) or a
+        function `pkgs: { ... }`. The result must have `package`, and may have
+        `updateScript` (a `.sh` path or a package), `updateRuntimeInputs`, `ci.cache`,
+        and any extra attributes, which become `passthru` of the package.
       '';
     };
 
@@ -131,7 +124,7 @@ in
           myPkgsUpdateScripts = mkOption {
             type = types.attrsOf types.package;
             default = { };
-            description = "Update scripts of `myPkgs` entries, keyed by their dotted name.";
+            description = "Update scripts of `myPkgs` entries, keyed by name.";
           };
 
           myPkgsCiGroups = mkOption {
@@ -149,21 +142,11 @@ in
 
   config = {
     nixpkgs.overlays = [
-      (
-        final: prev:
-        let
-          built = lib.mapAttrs (_: spec: resolve final.callPackage spec.path spec.extraArgs) cfg;
-          tree = lib.foldl' lib.recursiveUpdate { } (
-            lib.mapAttrsToList (name: v: lib.setAttrByPath (segsOf name) v) built
-          );
-        in
-        {
-          myPkgs = lib.recursiveUpdateUntil (
-            _: l: r:
-            lib.isDerivation l || lib.isDerivation r || !(lib.isAttrs l && lib.isAttrs r)
-          ) (prev.myPkgs or { }) (validated tree);
-        }
-      )
+      (final: prev: {
+        myPkgs =
+          (prev.myPkgs or { })
+          // (failOn problems (lib.mapAttrs (name: leaf: (build final name leaf).package) cfg));
+      })
     ];
 
     perSystem =
@@ -171,39 +154,37 @@ in
       let
         pkgs = base.pkgs;
 
-        entries = validated (
-          lib.mapAttrs' (
-            name: spec:
-            lib.nameValuePair (flatKey name) {
-              inherit name spec;
-              pkg = lib.attrByPath (segsOf name) null base.myPkgs;
-            }
-          ) cfg
-        );
-        derivations = lib.filterAttrs (_: e: lib.isDerivation e.pkg) entries;
+        entries = failOn problems (lib.mapAttrs (name: leaf: build pkgs name leaf) cfg);
+
+        cacheProblems = lib.concatMap (
+          e:
+          lib.optional (
+            e.cache != null && !(cachixCfg ? ${e.cache})
+          ) "myPkgs.\"${e.name}\": unknown cache '${e.cache}'"
+        ) (lib.attrValues entries);
+
+        checked = failOn cacheProblems entries;
 
         buildable = lib.filterAttrs (
-          _: e: e.spec.ci.cache != null && lib.meta.availableOn pkgs.stdenv.hostPlatform e.pkg
-        ) derivations;
+          _: e: e.cache != null && lib.meta.availableOn pkgs.stdenv.hostPlatform e.package
+        ) checked;
       in
       {
         legacyPackages = pkgs;
-        packages = lib.mapAttrs (_: e: e.pkg) derivations;
 
-        ciPackages = lib.mapAttrs' (n: e: lib.nameValuePair "myPkgs-${n}" e.pkg) buildable;
+        packages = lib.mapAttrs (_: e: e.package) checked;
+
+        ciPackages = lib.mapAttrs' (name: e: lib.nameValuePair "myPkgs-${name}" e.package) buildable;
 
         myPkgsCiGroups = lib.mapAttrs (_: map (x: x.name)) (
           lib.groupBy (x: x.cache) (
-            lib.mapAttrsToList (_: e: {
-              inherit (e) name;
-              cache = e.spec.ci.cache;
-            }) buildable
+            lib.attrValues (lib.mapAttrs (_: e: { inherit (e) name cache; }) buildable)
           )
         );
 
-        myPkgsUpdateScripts = lib.mapAttrs (
-          _: spec: resolve pkgs.callPackage spec.updateScript spec.extraArgs
-        ) (lib.filterAttrs (_: s: s.updateScript != null) cfg);
+        myPkgsUpdateScripts = lib.mapAttrs (_: e: e.updateScript) (
+          lib.filterAttrs (_: e: e.updateScript != null) checked
+        );
       };
 
     flake.mkPkgsFor =
