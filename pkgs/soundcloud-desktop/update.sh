@@ -1,5 +1,6 @@
 set -euo pipefail
 
+REPO_ROOT="${REPO_ROOT:-$PWD}"
 cd "${PKG_DIR:?PKG_DIR is not set}"
 
 repo="zxcloli666/SoundCloud-Desktop"

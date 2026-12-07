@@ -2,6 +2,7 @@
   lib,
   flake-parts-lib,
   config,
+  inputs,
   ...
 }:
 let
@@ -9,8 +10,7 @@ let
 
   cachixCfg = config.pureBase.cachix;
   cfg = config.myPkgs;
-
-  validName = s: builtins.match "[A-Za-z_][A-Za-z0-9_'-]*" s != null;
+  root = toString inputs.self.outPath;
 
   knownKeys = [
     "package"
@@ -19,17 +19,44 @@ let
     "ci"
   ];
 
-  leafType = types.oneOf [
-    types.path
-    types.raw
-  ];
+  validName = s: builtins.match "[A-Za-z_][A-Za-z0-9_'-]*" s != null;
 
   isLeaf = v: types.path.check v || lib.isFunction v;
 
-  # Chuẩn hóa một leaf thành attrset có đủ field, tách phần extra thành passthru.
+  normRel = p: lib.removeSuffix "/" (lib.removePrefix "/" p);
+
+  # Đường dẫn thư mục (tương đối với thư mục pkgs) chứa leaf.
+  # Trả về "" nếu leaf nằm ngay trong pkgs, null nếu không nằm trong pkgs.
+  subDirOf =
+    pkgsRel: leaf:
+    if pkgsRel == null || !(types.path.check leaf) then
+      null
+    else
+      let
+        pkgsAbs = "${root}/${normRel pkgsRel}";
+        s = toString leaf;
+        dir = if builtins.readFileType leaf == "directory" then s else dirOf s;
+      in
+      if dir == pkgsAbs then
+        ""
+      else if lib.hasPrefix (pkgsAbs + "/") dir then
+        lib.removePrefix (pkgsAbs + "/") dir
+      else
+        null;
+
+  # Chuẩn hóa một leaf thành record: name, cache, package, updateScript.
   build =
-    pkgs: name: leaf:
+    pkgs: pkgsRel: name: leaf:
     let
+      sub = subDirOf pkgsRel leaf;
+      pkgDirRel =
+        if sub == null then
+          null
+        else if sub == "" then
+          normRel pkgsRel
+        else
+          "${normRel pkgsRel}/${sub}";
+
       loaded = if types.path.check leaf then import leaf else leaf;
       raw = if lib.isFunction loaded then loaded pkgs else loaded;
 
@@ -62,6 +89,9 @@ let
             runtimeInputs = spec.updateRuntimeInputs;
             text = ''
               export PKG_NAME=${lib.escapeShellArg name}
+              ${lib.optionalString (pkgDirRel != null) ''
+                export PKG_DIR="$PWD/"${lib.escapeShellArg pkgDirRel}
+              ''}
               echo "[myPkgs] $PKG_NAME: running ${updateName} in $PWD"
               ${builtins.readFile s}
             '';
@@ -73,17 +103,11 @@ let
       package = lib.extendDerivation (extras != { }) extras raw.package;
     };
 
-  problems =
-    lib.concatMap (name: lib.optional (!(validName name)) "myPkgs.\"${name}\": invalid name") (
-      lib.attrNames cfg
-    )
-    ++ lib.concatMap (
-      name:
-      let
-        leaf = cfg.${name};
-      in
-      lib.optional (!(isLeaf leaf)) "myPkgs.\"${name}\": must be a path or a function"
-    ) (lib.attrNames cfg);
+  problems = lib.concatMap (
+    name:
+    lib.optional (!(validName name)) "myPkgs.\"${name}\": invalid name"
+    ++ lib.optional (!(isLeaf cfg.${name})) "myPkgs.\"${name}\": must be a path or a function"
+  ) (lib.attrNames cfg);
 
   failOn =
     errs: v: if errs == [ ] then v else throw ("package.nix:\n" + lib.concatStringsSep "\n" errs);
@@ -106,7 +130,7 @@ in
 
   options = {
     myPkgs = mkOption {
-      type = types.attrsOf leafType;
+      type = types.attrsOf types.raw;
       default = { };
       description = ''
         Flat package registry, exposed as `pkgs.myPkgs.<name>`.
@@ -145,7 +169,7 @@ in
       (final: prev: {
         myPkgs =
           (prev.myPkgs or { })
-          // (failOn problems (lib.mapAttrs (name: leaf: (build final name leaf).package) cfg));
+          // (failOn problems (lib.mapAttrs (name: leaf: (build final null name leaf).package) cfg));
       })
     ];
 
@@ -154,7 +178,9 @@ in
       let
         pkgs = base.pkgs;
 
-        entries = failOn problems (lib.mapAttrs (name: leaf: build pkgs name leaf) cfg);
+        entries = failOn problems (
+          lib.mapAttrs (name: leaf: build pkgs base.paths.rela.pkgs name leaf) cfg
+        );
 
         cacheProblems = lib.concatMap (
           e:

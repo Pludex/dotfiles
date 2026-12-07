@@ -1,36 +1,40 @@
-{
-  lib,
-  runCommand,
-  makeWrapper,
-  writers,
-  writeText,
-  nix,
-  nix-output-monitor,
-  nh,
-  base,
-}:
-let
-  config = writeText "nixw-config.json" (
-    builtins.toJSON {
-      nix = lib.getExe' nix "nix";
-      nom = lib.getExe nix-output-monitor;
-      nh = lib.getExe nh;
-      dotfiles = base.abs.dotfiles;
-      dotfiles_ref = base.abs.dotfiles-ref;
-      substituters = builtins.attrNames base.binary-cache;
-      trusted_keys = builtins.attrValues base.binary-cache;
-    }
-  );
+pkgs: {
+  package = pkgs.callPackage (
+    {
+      lib,
+      runCommand,
+      makeWrapper,
+      writers,
+      writeText,
+      nix,
+      nix-output-monitor,
+      nh,
+      base,
+    }:
+    let
+      config = writeText "nixw-config.json" (
+        builtins.toJSON {
+          nix = lib.getExe' nix "nix";
+          nom = lib.getExe nix-output-monitor;
+          nh = lib.getExe nh;
+          dotfiles = base.abs.dotfiles;
+          dotfiles_ref = base.abs.dotfiles-ref;
+          substituters = builtins.attrNames base.binary-cache;
+          trusted_keys = builtins.attrValues base.binary-cache;
+        }
+      );
 
-  script = writers.writePython3Bin "nix-script" {
-    flakeIgnore = [
-      "E501"
-      "E265"
-    ];
-  } ./nix.py;
-in
-runCommand "nixw" { nativeBuildInputs = [ makeWrapper ]; } ''
-  mkdir -p $out/bin
-  makeWrapper ${script}/bin/nix-script $out/bin/nix \
-    --set NIXW_CONFIG ${config}
-''
+      script = writers.writePython3Bin "nix-script" {
+        flakeIgnore = [
+          "E501"
+          "E265"
+        ];
+      } ./nix.py;
+    in
+    runCommand "nixw" { nativeBuildInputs = [ makeWrapper ]; } ''
+      mkdir -p $out/bin
+      makeWrapper ${script}/bin/nix-script $out/bin/nix \
+        --set NIXW_CONFIG ${config}
+    ''
+  ) { };
+}

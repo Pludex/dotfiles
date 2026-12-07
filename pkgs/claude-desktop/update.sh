@@ -2,6 +2,7 @@ set -euo pipefail
 
 REPO_BASE="https://downloads.claude.ai/claude-desktop/apt/stable"
 OUT_FILE="${PKG_DIR:?PKG_DIR is not set}/input.json"
+REPO_ROOT="${REPO_ROOT:-$PWD}"
 
 if ! command -v nix >/dev/null 2>&1; then
         echo "error: 'nix' not found on PATH - needed to compute sha256 hashes" >&2
@@ -28,21 +29,26 @@ get_latest_deb_path() {
 # the same format Nix's fetchurl `hash` argument expects.
 get_sha256() {
         local url="$1"
-        local out
+        local out hash base32hash
 
         # Preferred: modern Nix, gives SRI hash directly.
         if out="$(nix store prefetch-file --json "$url" 2>/dev/null)"; then
-                printf '%s' "$out" | grep -o '"hash"[[:space:]]*:[[:space:]]*"[^"]*"' | cut -d'"' -f4
-                return 0
+                hash="$(printf '%s' "$out" | grep -o '"hash"[[:space:]]*:[[:space:]]*"[^"]*"' | cut -d'"' -f4 || true)"
+                if [[ -n $hash ]]; then
+                        printf '%s\n' "$hash"
+                        return 0
+                fi
         fi
 
         # Fallback for older Nix: nix-prefetch-url gives a base32 hash, convert to SRI.
-        local base32hash
-        base32hash="$(nix-prefetch-url --type sha256 "$url" 2>/dev/null | tail -n 1)"
+        base32hash="$(nix-prefetch-url --type sha256 "$url" 2>/dev/null | tail -n 1 || true)"
         if [[ -n $base32hash ]]; then
-                nix hash convert --hash-algo sha256 --to sri "$base32hash" 2>/dev/null ||
-                        nix hash to-sri --type sha256 "$base32hash" 2>/dev/null
-                return 0
+                hash="$(nix hash convert --hash-algo sha256 --to sri "$base32hash" 2>/dev/null ||
+                        nix hash to-sri --type sha256 "$base32hash" 2>/dev/null || true)"
+                if [[ -n $hash ]]; then
+                        printf '%s\n' "$hash"
+                        return 0
+                fi
         fi
 
         return 1

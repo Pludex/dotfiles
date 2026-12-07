@@ -1,5 +1,6 @@
 set -euo pipefail
 
+REPO_ROOT="${REPO_ROOT:-$PWD}"
 cd "${PKG_DIR:?PKG_DIR is not set}"
 
 release=$(curl -fsSL https://api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest)

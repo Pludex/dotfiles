@@ -48,6 +48,9 @@
       emacs = "${dotfiles}/emacs";
       dotfilesBot = "${workspaces}/dotfiles-bot";
     };
+    rela = {
+      pkgs = "pkgs/";
+    };
   };
 
   base.pure = {

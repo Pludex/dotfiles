@@ -1,49 +1,48 @@
-{
-  lib,
-  rustPlatform,
-  napi-rs-cli,
-  nodejs,
-}:
-let
-  patchy-cnb-repo = ./.;
-in
-rustPlatform.buildRustPackage {
-  pname = "patchy-cnb";
-  version = "0.1.0";
+pkgs: {
+  package = pkgs.callPackage (
+    {
+      lib,
+      rustPlatform,
+      napi-rs-cli,
+      nodejs,
+    }:
+    rustPlatform.buildRustPackage {
+      pname = "patchy-cnb";
+      version = "0.1.0";
 
-  src = patchy-cnb-repo;
+      src = ./.;
 
-  cargoLock = {
-    lockFile = "${patchy-cnb-repo}/Cargo.lock";
-  };
+      cargoLock.lockFile = ./Cargo.lock;
 
-  nativeBuildInputs = [
-    napi-rs-cli
-    nodejs
-  ];
+      nativeBuildInputs = [
+        napi-rs-cli
+        nodejs
+      ];
 
-  buildPhase = ''
-    runHook preBuild
+      buildPhase = ''
+        runHook preBuild
 
-    npm run build --offline
+        npm run build --offline
 
-    runHook postBuild
-  '';
+        runHook postBuild
+      '';
 
-  installPhase = ''
-    runHook preInstall
+      installPhase = ''
+        runHook preInstall
 
-    mkdir -p $out/lib
-    cp patchy-cnb.*.node $out/lib/
+        mkdir -p $out/lib
+        cp patchy-cnb.*.node $out/lib/
 
-    runHook postInstall
-  '';
+        runHook postInstall
+      '';
 
-  meta = with lib; {
-    description = "Stub replacement for claude-native-bindings.node, for use in claude-desktop";
-    license = with licenses; [
-      mit # or
-      asl20
-    ];
-  };
+      meta = with lib; {
+        description = "Stub replacement for claude-native-bindings.node, for use in claude-desktop";
+        license = with licenses; [
+          mit # or
+          asl20
+        ];
+      };
+    }
+  ) { };
 }
