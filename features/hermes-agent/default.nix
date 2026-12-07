@@ -268,8 +268,8 @@ in
   };
 
   myPkgs = {
-    oh-my-hermes.path = ./oh-my-hermes.nix;
-    hermes-prompt-filter.path = ./prompt-filter;
+    oh-my-hermes = ./oh-my-hermes.nix;
+    hermes-prompt-filter = ./prompt-filter;
   };
 
   perSystem =
