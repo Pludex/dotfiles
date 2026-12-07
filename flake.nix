@@ -179,7 +179,7 @@
     };
 
     msbuild-project-tools-server = {
-      url = "github:/tintoy/msbuild-project-tools-server/v0.7.0";
+      url = "github:/tintoy/msbuild-project-tools-server";
       flake = false;
     };
 
