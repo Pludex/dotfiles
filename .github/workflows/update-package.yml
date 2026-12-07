@@ -1,0 +1,50 @@
+name: Update Packages
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * 0"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@v1
+        id: app-token
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - uses: DeterminateSystems/nix-installer-action@v16
+
+      - name: Run ci-update
+        run: nix run .#ci-update
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+
+      - name: Check flake (formatting and builds)
+        run: nix flake check --accept-flake-config
+
+      - name: Open PR if changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: auto/update-packages
+          commit-message: "chore(myPkgs): update flake.lock and package sources"
+          title: "chore(myPkgs): update flake.lock and package sources"
+          body: |
+            Automated update from the `update-packages` workflow.
+
+            - `nix flake update`
+            - `ci-update`: claude-desktop, lobehub, msbuild-ls, soundcloud-desktop, warp, ublock-origin
+          labels: |
+            dependencies
+            automated
