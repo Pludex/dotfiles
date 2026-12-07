@@ -10,4 +10,4 @@ hash=$(nix store prefetch-file --json "$url" | jq -r .hash)
 jq -n --arg version "$version" --arg url "$url" --arg hash "$hash" \
         '{version: $version, url: $url, hash: $hash}' >sources.json
 
-(cd "$REPO_ROOT" && nix fmt -- "pkgs/ublock-origin/sources.json")
+(cd "$REPO_ROOT" && nix fmt -- "pkgs/soundcloud/sources.json")
