@@ -12,7 +12,7 @@
           "spotify"
           "vivaldi"
           "wps"
-          "zalo"
+          # "zalo"
         ];
 
         programs = [
