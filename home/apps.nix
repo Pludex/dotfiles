@@ -104,6 +104,6 @@ in
   };
 
   perSystem = { pkgs, ... }: {
-    ciPackages.zalo = zaloPkg pkgs inputs;
+    # ciPackages.zalo = zaloPkg pkgs inputs;
   };
 }
