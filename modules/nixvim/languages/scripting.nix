@@ -4,7 +4,7 @@
       { pkgs, ... }:
       {
         extraPlugins = [
-          pkgs.myPkgs.vimPlugins.treesitter-kanata
+          pkgs.myPkgs.treesitter-kanata
         ];
 
         filetype.extension.kbd = "kanata";
