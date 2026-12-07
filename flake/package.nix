@@ -25,11 +25,12 @@ let
 
   normRel = p: lib.removeSuffix "/" (lib.removePrefix "/" p);
 
-  # Đường dẫn thư mục (tương đối với thư mục pkgs) chứa leaf.
-  # Trả về "" nếu leaf nằm ngay trong pkgs, null nếu không nằm trong pkgs.
+  # Directory of a path leaf, relative to the pkgs directory.
+  # "" means the leaf sits directly in pkgs. null means it is outside pkgs or missing.
+  # pathExists guards readFileType, which fails on paths not tracked by git.
   subDirOf =
     pkgsRel: leaf:
-    if pkgsRel == null || !(types.path.check leaf) then
+    if pkgsRel == null || !(types.path.check leaf) || !(builtins.pathExists leaf) then
       null
     else
       let
@@ -44,7 +45,6 @@ let
       else
         null;
 
-  # Chuẩn hóa một leaf thành record: name, cache, package, updateScript.
   build =
     pkgs: pkgsRel: name: leaf:
     let
@@ -88,6 +88,7 @@ let
             name = updateName;
             runtimeInputs = spec.updateRuntimeInputs;
             text = ''
+              export REPO_ROOT="$PWD"
               export PKG_NAME=${lib.escapeShellArg name}
               ${lib.optionalString (pkgDirRel != null) ''
                 export PKG_DIR="$PWD/"${lib.escapeShellArg pkgDirRel}
@@ -105,8 +106,13 @@ let
 
   problems = lib.concatMap (
     name:
+    let
+      leaf = cfg.${name};
+    in
     lib.optional (!(validName name)) "myPkgs.\"${name}\": invalid name"
-    ++ lib.optional (!(isLeaf cfg.${name})) "myPkgs.\"${name}\": must be a path or a function"
+    ++ lib.optional (!(isLeaf leaf)) "myPkgs.\"${name}\": must be a path or a function"
+    ++ lib.optional (types.path.check leaf && !(builtins.pathExists leaf))
+      "myPkgs.\"${name}\": path '${toString leaf}' does not exist. Check the spelling, and `git add` it if it is new"
   ) (lib.attrNames cfg);
 
   failOn =

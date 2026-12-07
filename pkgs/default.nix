@@ -23,7 +23,7 @@
     screenshot = ./screenshot;
     sklauncher = ./sklauncher;
     wallpapers = ./wallpapers;
-    screenrecord = ./sreenrecord;
+    screenrecord = ./screenrecord;
     waycal = ./waycal;
   };
 
