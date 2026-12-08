@@ -25,7 +25,6 @@ let
     nvtop
   ];
 
-  # Waybar with extra tools on its own PATH instead of the user profile
   waybarPkg = pkgs.symlinkJoin {
     name = "waybar-wrapped";
     paths = [ pkgs.waybar ];
@@ -164,39 +163,9 @@ let
       };
     };
 
-    "clock#1" = {
-      format = "{:%a}";
-      tooltip = false;
-    };
-
     "clock#2" = {
       format = "󰥔  {:%H:%M}";
       tooltip-format = "{:%A}";
-    };
-
-    "clock#3" = {
-      format = "{:%b %d}";
-      tooltip-format = "<tt><small>{calendar}</small></tt>";
-      calendar = {
-        mode = "month";
-        mode-mon-col = 3;
-        weeks-pos = "right";
-        on-scroll = 1;
-        format = {
-          months = "<span color='#ffead3'><b>{}</b></span>";
-          days = "<span color='#ecc6d9'><b>{}</b></span>";
-          weeks = "<span color='#99ffdd'><b>W{}</b></span>";
-          weekdays = "<span color='#ffcc66'><b>{}</b></span>";
-          today = "<span color='#ff6699'><b><u>{}</u></b></span>";
-        };
-      };
-      actions = {
-        on-click-right = "mode";
-        on-click-forward = "tz_up";
-        on-click-backward = "tz_down";
-        on-scroll-up = "shift_up";
-        on-scroll-down = "shift_down";
-      };
     };
 
     "clock#4" = {
@@ -237,8 +206,12 @@ let
     };
 
     temperature = {
-      format = " {temperatureC}°C";
+      interval = 5;
+      critical-threshold = 80;
+      format = "󰔏 {temperatureC}°C";
+      format-critical = "󰸁 {temperatureC}°C";
       tooltip = false;
+      on-click = "${term} btop";
     };
 
     battery = {
@@ -272,13 +245,25 @@ let
       spacing = 6;
     };
 
+    "custom/media-prev" = {
+      format = "󰒮";
+      tooltip = false;
+      on-click = "${playerctl} -p ${playerMusic} previous";
+    };
+
+    "custom/media-next" = {
+      format = "󰒭";
+      tooltip = false;
+      on-click = "${playerctl} -p ${playerMusic} next";
+    };
+
     "custom/media" = {
       exec = "${mediaScript}";
       return-type = "json";
       escape = true;
       on-click = "${playerctl} -p ${playerMusic} play-pause";
       on-click-right = "${mediaPick}";
-      max-length = 50;
+      max-length = 44;
     };
 
     "custom/player" = {
@@ -289,15 +274,15 @@ let
     "group/group-power" = {
       orientation = "inherit";
       drawer = {
-        transition-duration = 500;
+        transition-duration = 350;
         children-class = "not-power";
-        transition-left-to-right = true;
+        transition-left-to-right = false;
       };
       modules = [
         "custom/power"
-        "custom/quit"
-        "custom/lock"
         "custom/reboot"
+        "custom/lock"
+        "custom/quit"
       ];
     };
 
@@ -345,6 +330,7 @@ let
 
     idle_inhibitor = {
       format = "{icon}";
+      tooltip = false;
       format-icons = {
         activated = "󰅶";
         deactivated = "󰾪";
@@ -370,13 +356,6 @@ let
       on-click = "swaync-client -t -sw";
       on-click-right = "swaync-client -d -sw";
       escape = true;
-    };
-
-    "custom/sunix" = {
-      format = " SUNix";
-      on-click = "pgrep -io 'sunix' | xargs kill || sunix";
-      tooltip-format = "Software Updates for Nix";
-      tooltip = false;
     };
 
     "mango/layout" = {
@@ -409,12 +388,15 @@ let
     };
   };
 
+  # Zero margins so the bar background touches the screen edges; island margins keep borders inset
   barBase = {
     layer = "top";
-    height = 28;
-    spacing = 6;
-    margin-left = 8;
-    margin-right = 8;
+    height = 38;
+    spacing = 4;
+    margin-top = 0;
+    margin-bottom = 0;
+    margin-left = 0;
+    margin-right = 0;
   };
 
   island = modules: {
@@ -423,7 +405,6 @@ let
   };
 in
 {
-  # scale waycal
   stylix.targets.gtk.extraCss =
     let
       c = config.lib.stylix.colors;
@@ -488,7 +469,6 @@ in
         // gpuModules
         // {
           position = "top";
-          margin-top = 4;
 
           network = {
             format = "󰁝 {bandwidthUpBits}  󰁅 {bandwidthDownBits}";
@@ -500,27 +480,28 @@ in
             "clock#2"
             "clock#4"
           ];
-          "group/stats" = island (
+          "group/telemetry" = island (
             [
-              "network"
-              "memory"
               "cpu"
+              "memory"
             ]
             ++ gpuNames
             ++ [
               "disk"
+              "temperature"
               "battery"
             ]
           );
-
-          modules-left = [
-            "group/wm"
-            # "custom/sunix"
+          "group/system" = island [
+            "idle_inhibitor"
+            "tray"
           ];
+
+          modules-left = [ "group/wm" ];
           modules-center = [ "group/datetime" ];
           modules-right = [
-            "tray"
-            "group/stats"
+            "group/telemetry"
+            "group/system"
           ];
         }
       )
@@ -529,8 +510,7 @@ in
         // commonModules
         // {
           position = "bottom";
-          height = 30;
-          margin-bottom = 4;
+          height = 40;
 
           network = {
             format = "{ifname}";
@@ -547,21 +527,24 @@ in
 
           "group/media" = island [
             "custom/player"
+            "custom/media-prev"
             "custom/media"
+            "custom/media-next"
           ];
 
-          "group/controls" = island [
+          "group/environment" = island [
             "network"
             "pulseaudio"
             "custom/audio_idle_inhibitor"
             "custom/notification"
           ];
 
-          modules-left = [
-            "group/media"
-          ];
+          modules-left = [ "group/media" ];
           modules-center = [ wm.window ];
-          modules-right = lib.optional (wm.mode != null) wm.mode ++ [ "group/controls" ];
+          modules-right = lib.optional (wm.mode != null) wm.mode ++ [
+            "group/environment"
+            "group/group-power"
+          ];
 
           ${wm.mode} = {
             format = "{}";
