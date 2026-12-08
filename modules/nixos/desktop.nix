@@ -13,12 +13,14 @@
         services.pipewire = {
           enable = true;
           pulse.enable = true;
-          jack.enable = true;
           alsa.enable = true;
           alsa.support32Bit = true;
           wireplumber.enable = true;
           audio.enable = true;
         };
+
+        # Provides pw-jack wrapper without global LD_LIBRARY_PATH injection
+        environment.systemPackages = [ pkgs.pipewire.jack ];
 
         security.rtkit.enable = true;
       }
