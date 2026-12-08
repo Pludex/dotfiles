@@ -7,29 +7,6 @@
   ...
 }:
 let
-  settings = {
-    close_when_open = true;
-    click_to_close = true;
-    force_keyboard_focus = true;
-    selection_wrap = true;
-    show_initial_entries = true;
-    placeholder = "Search apps, = calc, : clipboard, ! run, $ windows...";
-    as_window = false;
-    terminal = "${lib.getExe base.tools.term}";
-    providers = {
-      max_results = 8;
-      default = [
-        "desktopapplications"
-        "calc"
-        "runner"
-      ];
-    };
-    calc.prefix = "=";
-    clipboard.prefix = ":";
-    runner.prefix = "!";
-    windows.prefix = "$";
-  };
-
   inherit (lib)
     mkIf
     mkMerge
@@ -37,20 +14,71 @@ let
     importTOML
     recursiveUpdate
     optionalAttrs
+    concatStringsSep
+    attrNames
     ;
+
+  prefixes = {
+    calc = "=";
+    clipboard = ":";
+    runner = "!";
+    windows = "$";
+    symbols = ".";
+  };
+
+  settings = {
+    close_when_open = true;
+    click_to_close = true;
+    force_keyboard_focus = true;
+    selection_wrap = true;
+    show_initial_entries = true;
+    placeholder = "Search apps · ${prefixes.calc} calc · ${prefixes.clipboard} clipboard · ${prefixes.runner} run · ${prefixes.windows} windows · ${prefixes.symbols} symbols";
+    as_window = false;
+    terminal = "${lib.getExe base.tools.term}";
+    providers = {
+      max_results = 10;
+      default = [
+        "desktopapplications"
+        "calc"
+        "runner"
+        "clipboard"
+        "windows"
+        "symbols"
+      ];
+    };
+    calc.prefix = prefixes.calc;
+    clipboard.prefix = prefixes.clipboard;
+    runner.prefix = prefixes.runner;
+    windows.prefix = prefixes.windows;
+    symbols.prefix = prefixes.symbols;
+  };
 
   cfg = config.stylix.targets.walker;
   themed = config.stylix.enable && cfg.enable;
 
   colors = config.lib.stylix.colors.withHashtag;
   inherit (config.stylix) fonts opacity;
-
   fontSize = fonts.sizes.popups;
 
-  # Upstream defaults, overridden below in a single definition
   upstreamConfig = importTOML "${inputs.walker}/resources/config.toml";
 
   inherit (meta) desktop;
+  walkerBin = lib.getExe config.programs.walker.package;
+
+  desktopBinds = {
+    hyprland = {
+      programs.hyprland.settings.binds = {
+        "Mod+A".dsp.exec_cmd = walkerBin;
+      };
+    };
+    mango = {
+      wayland.windowManager.mango.settings = {
+        bind = [
+          "SUPER,A,spawn,${walkerBin}"
+        ];
+      };
+    };
+  };
 in
 {
   imports = [
@@ -61,13 +89,12 @@ in
 
   config = mkMerge [
     {
-      # autoEnable = false in stylix, so enable this target explicitly
+      # Stylix sets autoEnable = false globally
       stylix.targets.walker.enable = mkDefault true;
 
       programs.walker = {
         enable = true;
         runAsService = true;
-
         config = recursiveUpdate upstreamConfig (settings // optionalAttrs themed { theme = "stylix"; });
       };
     }
@@ -90,34 +117,33 @@ in
         }
 
         window {
-          background: transparent;
+          background: alpha(${colors.base01}, 0.42);
         }
 
         .box-wrapper {
           background: linear-gradient(
-            145deg,
-            alpha(${colors.base00}, ${toString opacity.popups}),
-            alpha(${colors.base01}, ${toString opacity.popups})
+            160deg,
+            alpha(${colors.base00}, ${toString opacity.popups}) 0%,
+            alpha(${colors.base01}, ${toString opacity.popups}) 100%
           );
-          border: 2px solid transparent;
-          background-clip: padding-box;
+          border: 1px solid alpha(${colors.base0D}, 0.45);
           box-shadow:
-            0 18px 42px rgba(0, 0, 0, 0.55),
-            0 0 0 1px alpha(${colors.base0D}, 0.65),
-            0 0 24px alpha(${colors.base0D}, 0.22),
-            inset 0 1px 0 alpha(${colors.base07}, 0.12);
+            0 24px 54px rgba(0, 0, 0, 0.62),
+            0 0 0 1px alpha(${colors.base0D}, 0.35),
+            0 0 32px alpha(${colors.base0D}, 0.18),
+            inset 0 1px 0 alpha(${colors.base07}, 0.16);
           border-radius: 18px;
           padding: 16px;
           margin: 24px;
         }
 
         .search-container {
-          background: alpha(${colors.base01}, 0.85);
-          border: 1px solid alpha(${colors.base03}, 0.45);
+          background: alpha(${colors.base01}, 0.88);
+          border: 1px solid alpha(${colors.base03}, 0.55);
           border-radius: 12px;
-          padding: 6px 12px;
-          margin-bottom: 10px;
-          box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+          padding: 8px 14px;
+          margin-bottom: 12px;
+          box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
           transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
@@ -125,9 +151,9 @@ in
           background: alpha(${colors.base01}, 0.98);
           border-color: ${colors.base0D};
           box-shadow:
-            0 0 0 3px alpha(${colors.base0D}, 0.18),
-            0 4px 14px alpha(${colors.base0D}, 0.2),
-            inset 0 1px 2px rgba(0, 0, 0, 0.2);
+            0 0 0 3px alpha(${colors.base0D}, 0.22),
+            0 8px 20px alpha(${colors.base0D}, 0.24),
+            inset 0 1px 2px rgba(0, 0, 0, 0.22);
         }
 
         .input {
@@ -140,8 +166,8 @@ in
         }
 
         .input placeholder {
-          color: alpha(${colors.base04}, 0.65);
-          font-style: italic;
+          color: alpha(${colors.base04}, 0.72);
+          font-style: normal;
         }
 
         .list {
@@ -150,33 +176,37 @@ in
         }
 
         .item-box {
-          padding: 8px 12px;
+          padding: 9px 12px;
           margin: 2px 0;
           border-radius: 11px;
           border: 1px solid transparent;
+          border-left: 3px solid transparent;
           transition: all 160ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         child:hover .item-box,
         row:hover .item-box {
-          background: alpha(${colors.base02}, 0.45);
-          border-color: alpha(${colors.base03}, 0.35);
+          background: alpha(${colors.base02}, 0.52);
+          border-color: alpha(${colors.base03}, 0.38);
+          border-left-color: alpha(${colors.base0D}, 0.5);
+          transform: translateX(2px);
         }
 
         child:selected .item-box,
         row:selected .item-box {
           background: linear-gradient(
             90deg,
-            alpha(${colors.base0D}, 0.24) 0%,
-            alpha(${colors.base02}, 0.72) 55%,
+            alpha(${colors.base0D}, 0.26) 0%,
+            alpha(${colors.base02}, 0.8) 58%,
             alpha(${colors.base0E}, 0.16) 100%
           );
-          border: 1px solid alpha(${colors.base0D}, 0.55);
-          border-left: 4px solid ${colors.base0D};
+          border-color: alpha(${colors.base0D}, 0.6);
+          border-left-color: ${colors.base0D};
           box-shadow:
-            0 4px 14px rgba(0, 0, 0, 0.22),
-            inset 0 1px 0 alpha(${colors.base07}, 0.1);
-          padding-left: 15px;
+            0 6px 16px rgba(0, 0, 0, 0.26),
+            inset 0 1px 0 alpha(${colors.base07}, 0.14);
+          padding-left: 14px;
+          transform: translateX(3px);
         }
 
         .item-text {
@@ -195,34 +225,45 @@ in
         .item-subtext {
           font-size: ${toString (fontSize - 2)}pt;
           color: ${colors.base04};
+          transition: color 140ms ease;
         }
 
         child:selected .item-subtext,
         row:selected .item-subtext {
-          color: alpha(${colors.base0D}, 0.9);
+          color: ${colors.base05};
         }
 
         .item-image {
-          -gtk-icon-size: ${toString (fontSize * 3 + 4)}px;
+          -gtk-icon-size: ${toString (fontSize * 3 + 2)}px;
           margin-right: 10px;
-          transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         child:selected .item-image,
         row:selected .item-image {
-          transform: scale(1.08);
+          transform: scale(1.07);
         }
 
         .keybind-label,
         .item-quick-activation {
-          background: alpha(${colors.base02}, 0.85);
+          background: alpha(${colors.base02}, 0.9);
           color: ${colors.base0D};
-          border: 1px solid alpha(${colors.base0D}, 0.4);
+          border: 1px solid alpha(${colors.base0D}, 0.42);
           border-radius: 6px;
           padding: 2px 7px;
           font-family: "${fonts.monospace.name}";
           font-size: ${toString (fontSize - 2)}pt;
           font-weight: 600;
+          transition: all 150ms ease;
+        }
+
+        child:selected .keybind-label,
+        row:selected .keybind-label,
+        child:selected .item-quick-activation,
+        row:selected .item-quick-activation {
+          background: ${colors.base0D};
+          color: ${colors.base00};
+          border-color: ${colors.base0D};
         }
 
         scrollbar {
@@ -239,10 +280,10 @@ in
 
         scrollbar slider {
           min-width: 5px;
-          min-height: 5px;
+          min-height: 24px;
           border: none;
           margin: 2px;
-          background: alpha(${colors.base03}, 0.6);
+          background: alpha(${colors.base03}, 0.65);
           border-radius: 999px;
           transition: background 150ms ease;
         }
@@ -253,23 +294,8 @@ in
       '';
     })
 
-    (
-      if (desktop == "hyprland") then
-        {
-          programs.hyprland.settings.binds = {
-            "Mod+A".dsp.exec_cmd = "${lib.getExe config.programs.walker.package}";
-          };
-        }
-      else if (desktop == "mango") then
-        {
-          wayland.windowManager.mango.settings = {
-            bind = [
-              "SUPER,A,spawn,${lib.getExe config.programs.walker.package}"
-            ];
-          };
-        }
-      else
-        throw "modules.home.programs.walker: could not determine desktop '${desktop}'"
+    (desktopBinds.${desktop}
+      or (throw "modules.home.programs.walker: unsupported desktop '${desktop}', expected one of: ${concatStringsSep ", " (attrNames desktopBinds)}")
     )
   ];
 }
