@@ -145,7 +145,7 @@ in
   plugins.noice = {
     enable = true;
     # Defer UI takeover until after initial render to avoid startup latency
-    lazyLoad.settings.event = "User NoiceReady";
+    # lazyLoad.settings.event = "User NoiceReady";
 
     settings = {
       cmdline = {

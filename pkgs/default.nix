@@ -1,3 +1,4 @@
+{ base, ... }:
 {
   myPkgs = {
     assets = ./assets;
@@ -34,6 +35,14 @@
           omniroute-clients = pyFinal.callPackage ./omniroute-clients { };
         })
       ];
+
+      vimPlugins = prev.vimPlugins // {
+        noice-nvim = prev.vimPlugins.noice-nvim.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [
+            "${base.paths.patches}/noice.patch"
+          ];
+        });
+      };
     })
   ];
 
