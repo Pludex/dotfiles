@@ -6,11 +6,55 @@
   ...
 }:
 let
+  inherit (lib)
+    mkMerge
+    concatStringsSep
+    attrNames
+    ;
+
   c = config.lib.stylix.colors;
   inherit (meta) desktop;
+
+  clipseLaunchCmd = "kitty --class clipse -o window_padding_width=16 -o background_opacity=0.90 -e clipse";
+
+  desktopConfigs = {
+    hyprland = {
+      programs.hyprland.settings = {
+        binds."Mod+V".dsp.exec_cmd = clipseLaunchCmd;
+
+        rules.win = [
+          {
+            match.class = "^clipse$";
+            float = true;
+            size = [
+              760
+              780
+            ];
+            center = true;
+            pin = true;
+            dim_around = true;
+            animation = "popin 82%";
+            border_size = 2;
+            rounding = 12;
+            opacity = "0.94 0.90";
+            suppress_event = "maximize fullscreen";
+          }
+        ];
+      };
+    };
+
+    mango = {
+      programs.mango.settings.bind = [
+        "SUPER,V,spawn,${clipseLaunchCmd}"
+      ];
+      wayland.windowManager.mango.settings.windowrule = [
+        "isfloating:1,width:760,height:780,appid:clipse"
+      ];
+    };
+  };
 in
 {
-  config = lib.mkMerge [
+  config = mkMerge [
     {
       services.clipse = {
         enable = true;
@@ -36,13 +80,17 @@ in
             filter = "/,f";
             preview = "p";
             togglePin = "P";
+            toggleSingleSelect = "space";
+            toggleSelectAll = "a";
+            clearSelection = "c";
+            more = "?";
             quit = "q,esc";
           };
 
           imageDisplay = {
             type = "kitty";
-            scaleX = 14;
-            scaleY = 14;
+            scaleX = 16;
+            scaleY = 16;
             heightCut = 1;
           };
         };
@@ -80,7 +128,7 @@ in
           DividerDot = "#${c.base0D}";
 
           PreviewedText = "#${c.base06}";
-          PreviewBorder = "#${c.base0C}";
+          PreviewBorder = "#${c.base0D}";
         };
       };
 
@@ -90,43 +138,8 @@ in
     }
 
     (
-      if (desktop == "hyprland") then
-        {
-          programs.hyprland.settings = {
-            binds."Mod+V".dsp.exec_cmd =
-              "kitty --class clipse -o window_padding_width=16 -o background_opacity=0.90 -e clipse";
-
-            rules.win = [
-              {
-                match.class = "^clipse$";
-                float = true;
-                size = [
-                  740
-                  760
-                ];
-                center = true;
-                pin = true;
-                dim_around = true;
-                animation = "popin 82%";
-                border_size = 2;
-                rounding = 12;
-                opacity = "0.94 0.90";
-                suppress_event = "maximize fullscreen";
-              }
-            ];
-          };
-        }
-      else if (desktop == "mango") then
-        {
-          programs.mango.settings.bind = [
-            "SUPER,V,spawn,kitty --class clipse -o window_padding_width=16 -o background_opacity=0.90 -e clipse"
-          ];
-          wayland.windowManager.mango.settings.windowrule = [
-            "isfloating:1,width:740,height:760,appid:clipse"
-          ];
-        }
-      else
-        throw "modules.home.services.clipse: could not determine desktop '${desktop}'"
+      desktopConfigs.${desktop}
+        or (throw "modules.home.services.clipse: could not determine desktop '${desktop}', expected one of: ${concatStringsSep ", " (attrNames desktopConfigs)}")
     )
   ];
 }
