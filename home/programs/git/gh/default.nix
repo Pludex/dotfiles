@@ -16,6 +16,7 @@ let
       wrapProgram $out/bin/gh \
         --run 'export GH_TOKEN="$(cat ${tokenPath})"'
     '';
+    meta.mainProgram = "gh";
   };
 in
 {
