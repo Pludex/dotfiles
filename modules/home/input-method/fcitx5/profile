@@ -4,8 +4,8 @@ Name=Default
 # Layout
 Default Layout=us
 # Default Input Method
-# DefaultIM=lotus
-DefaultIM=bamboo
+DefaultIM=lotus
+# DefaultIM=bamboo
 
 [Groups/0/Items/0]
 # Name
@@ -15,8 +15,8 @@ Name=keyboard-us
 
 [Groups/0/Items/1]
 # Name
-# Name=lotus
-Name=bamboo
+Name=lotus
+# Name=bamboo
 # Layout
 # Layout=
 
