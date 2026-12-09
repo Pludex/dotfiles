@@ -1,6 +1,5 @@
 { lib, config, ... }:
 {
-
   programs.hyprland.settings = {
     binds = {
       "Mod+D".dsp.__raw =
@@ -20,11 +19,6 @@
             end
           end)()
         '';
-    };
-
-    general = {
-      gaps_in = 3;
-      gaps_out = 5;
     };
   };
 }
