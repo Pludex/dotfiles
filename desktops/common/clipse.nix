@@ -137,9 +137,8 @@ in
       ];
     }
 
-    (
-      desktopConfigs.${desktop}
-        or (throw "modules.home.services.clipse: could not determine desktop '${desktop}', expected one of: ${concatStringsSep ", " (attrNames desktopConfigs)}")
+    (desktopConfigs.${desktop}
+      or (throw "modules.home.services.clipse: could not determine desktop '${desktop}', expected one of: ${concatStringsSep ", " (attrNames desktopConfigs)}")
     )
   ];
 }
