@@ -6,90 +6,121 @@
   text-shadow: none;
   font-size: 12px;
   transition:
-    background 220ms ease,
-    border-color 220ms ease,
-    color 220ms ease,
-    opacity 220ms ease;
+    background 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Bar background touches screen edges; island margins keep borders inset */
+/* Translucent bar surface flush with screen edges */
 window#waybar {
-  background: alpha(@base01, 0.55);
+  background: alpha(@base03, 0.42);
   color: @base05;
-  padding: 0;
 }
 
 tooltip {
-  background: alpha(@base00, 0.95);
+  background: alpha(@base00, 0.94);
   border: 1px solid alpha(@base0D, 0.65);
-  border-radius: 10px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px alpha(@base00, 0.5);
 }
 
 tooltip label {
   color: @base05;
-  padding: 2px 6px;
+  padding: 6px 10px;
 }
 
-/* Floating islands keep original surface and stay inset from screen edges */
+@keyframes island-border-shift {
+  0% {
+    border-color: alpha(@base0E, 0.95);
+  }
+
+  50% {
+    border-color: alpha(@base0C, 0.95);
+  }
+
+  100% {
+    border-color: alpha(@base0E, 0.95);
+  }
+}
+
+/* Transparent island wrappers so the outer region matches window#waybar seamlessly */
 #wm,
-#datetime,
-#telemetry,
-#system,
 #media,
-#environment,
-#group-power,
-#submap,
-#window {
-  background: alpha(@base00, 0.8);
-  border: 2px solid alpha(@base0D, 0.6);
+#datetime,
+#stats,
+#tray,
+#window,
+#submap {
+  background: transparent;
+  border: 2px solid alpha(@base0E, 0.95);
   border-radius: 12px;
-  margin: 4px 5px;
-  padding: 0 2px;
+  margin: 4px 3px;
+  padding: 0;
+  box-shadow: none;
+  animation: island-border-shift 4s ease-in-out infinite;
 }
 
-#wm:hover,
-#datetime:hover,
-#telemetry:hover,
-#system:hover,
-#media:hover,
-#environment:hover,
-#group-power:hover {
-  border-color: alpha(@base0D, 0.9);
-  background: alpha(@base00, 0.88);
+/* Content fill inside single-module islands */
+#tray,
+#window,
+#submap {
+  background: linear-gradient(180deg,
+      alpha(@base01, 0.82) 0%,
+      alpha(@base00, 0.78) 100%);
+}
+
+/* Content fill inside grouped islands */
+#workspaces,
+#layout,
+#clock,
+#network,
+#memory,
+#cpu,
+#disk,
+#battery,
+#custom-player,
+#custom-media,
+#custom-gpu-nvidia,
+#custom-gpu-amd,
+#custom-gpu-intel {
+  background: linear-gradient(180deg,
+      alpha(@base01, 0.82) 0%,
+      alpha(@base00, 0.78) 100%);
+  padding: 0 7px;
+  margin: 0;
+}
+
+/* Round inner module edges to match the island border radius */
+#workspaces,
+#clock.2,
+#custom-player,
+#network {
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+}
+
+#workspaces:last-child,
+#layout,
+#clock.4,
+#custom-media,
+#battery {
+  border-top-right-radius: 10px;
+  border-bottom-right-radius: 10px;
 }
 
 window#waybar.empty #window {
   background: transparent;
   border-color: transparent;
-}
-
-/* Shared module spacing */
-#clock,
-#network,
-#memory,
-#cpu,
-#temperature,
-#disk,
-#battery,
-#pulseaudio,
-#idle_inhibitor,
-#custom-audio_idle_inhibitor,
-#custom-notification,
-#custom-player,
-#custom-media,
-#custom-media-prev,
-#custom-media-next,
-#custom-gpu-nvidia,
-#custom-gpu-amd,
-#custom-gpu-intel,
-#layout {
-  background: transparent;
-  padding: 0 8px;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+  animation: none;
 }
 
 #window {
   color: @base05;
-  padding: 0 12px;
+  padding: 0 10px;
 }
 
 #submap {
@@ -98,44 +129,52 @@ window#waybar.empty #window {
   padding: 0 10px;
 }
 
-#system {
-  padding: 0 6px;
+#tray {
+  padding: 0 7px;
 }
 
-#tray > .passive {
+#tray>.passive {
   -gtk-icon-effect: dim;
 }
 
-#tray > .needs-attention {
+#tray>.needs-attention {
   -gtk-icon-effect: highlight;
 }
 
-/* Workspaces */
+#workspaces {
+  padding: 0 3px;
+}
+
 #workspaces button {
   background: transparent;
   color: @base04;
-  border-radius: 9px;
+  border-radius: 8px;
   margin: 2px 1px;
-  padding: 0 6px;
+  padding: 0 7px;
 }
 
 #workspaces button:hover {
-  background: alpha(@base0D, 0.25);
-  color: @base05;
+  background: alpha(@base01, 0.92);
+  color: @base06;
+  box-shadow: inset 0 0 0 1px alpha(@base0D, 0.65);
 }
 
 #workspaces button.active,
 #workspaces button.focused {
-  background: @base0D;
+  background: linear-gradient(135deg, @base0D 0%, @base0E 100%);
   color: @base00;
   font-weight: bold;
+  box-shadow: 0 0 10px alpha(@base0D, 0.55);
 }
 
 #workspaces button.urgent {
-  background: @base08;
+  background: linear-gradient(135deg, @base08 0%, @base09 100%);
   color: @base00;
+  font-weight: bold;
+  box-shadow: 0 0 10px alpha(@base08, 0.6);
 }
 
+/* Collapse empty and scratch workspaces to avoid phantom gaps in islands */
 #workspaces button.empty,
 #workspaces button.empty label,
 #workspaces button#niri-workspace-scratch,
@@ -150,9 +189,9 @@ window#waybar.empty #window {
 
 #layout {
   color: @base0D;
+  font-weight: bold;
 }
 
-/* Time and date */
 #clock.2 {
   color: @base05;
   font-weight: bold;
@@ -162,67 +201,55 @@ window#waybar.empty #window {
   color: @base0E;
 }
 
-/* Telemetry */
-#cpu {
-  color: @base0E;
+#network {
+  color: @base0C;
+  font-weight: bold;
 }
 
 #memory {
-  color: @base0C;
+  color: @base0D;
 }
 
-#custom-gpu-nvidia,
-#custom-gpu-amd,
-#custom-gpu-intel {
-  color: @base0D;
+#cpu {
+  color: @base0E;
 }
 
 #disk {
   color: @base0A;
 }
 
-#temperature {
+#custom-gpu-nvidia,
+#custom-gpu-amd,
+#custom-gpu-intel {
   color: @base09;
-}
-
-#temperature.critical {
-  color: @base08;
-  font-weight: bold;
 }
 
 #battery {
   color: @base0B;
+  font-weight: bold;
 }
 
 #battery.warning:not(.charging) {
   color: @base0A;
 }
 
-@keyframes blink {
-  to {
+@keyframes pulse-crit {
+  0% {
+    color: @base08;
+  }
+
+  100% {
     color: @base05;
   }
 }
 
 #battery.critical:not(.charging) {
   color: @base08;
-  animation: blink 0.8s steps(12) infinite alternate;
+  animation: pulse-crit 0.75s ease-in-out infinite alternate;
 }
 
-/* Media */
 #custom-player {
   color: @base0B;
-}
-
-#custom-media-prev,
-#custom-media-next {
-  color: @base04;
-  padding: 0 4px;
-}
-
-#custom-media-prev:hover,
-#custom-media-next:hover {
-  color: @base05;
 }
 
 #custom-media {
@@ -231,7 +258,6 @@ window#waybar.empty #window {
 
 #custom-media.playing {
   color: @base0C;
-  font-weight: bold;
 }
 
 #custom-media.paused,
@@ -239,71 +265,13 @@ window#waybar.empty #window {
   color: @base04;
 }
 
-/* Environment and controls */
-#network {
-  color: @base0D;
-}
-
-#network.disconnected,
-#network.disabled {
-  color: @base03;
-}
-
-#pulseaudio {
-  color: @base0D;
-}
-
-#pulseaudio.muted {
-  color: @base03;
-}
-
-#idle_inhibitor {
-  color: @base04;
-}
-
-#idle_inhibitor.activated {
-  color: @base0A;
-}
-
-#custom-audio_idle_inhibitor {
-  color: @base0C;
-}
-
-#custom-notification {
-  color: @base0E;
-}
-
-/* Interactive highlight */
-#pulseaudio:hover,
-#custom-notification:hover,
+/* Keep solid dark surface on hover with glowing highlight so text stays crisp */
 #custom-media:hover,
-#custom-media-prev:hover,
-#custom-media-next:hover,
-#idle_inhibitor:hover,
 #clock.4:hover,
-#network:hover,
-#temperature:hover {
-  background: alpha(@base0D, 0.16);
-  border-radius: 10px;
-}
-
-/* Power drawer */
-#custom-power {
-  color: @base08;
-  padding: 0 8px;
-}
-
-#custom-reboot {
-  color: @base0C;
-  padding: 0 6px;
-}
-
-#custom-lock {
-  color: @base0E;
-  padding: 0 6px;
-}
-
-#custom-quit {
-  color: @base09;
-  padding: 0 6px;
+#network:hover {
+  background: linear-gradient(180deg,
+      alpha(@base02, 0.92) 0%,
+      alpha(@base01, 0.95) 100%);
+  color: @base06;
+  box-shadow: inset 0 0 10px alpha(@base0E, 0.38);
 }
