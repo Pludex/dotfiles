@@ -138,20 +138,25 @@ in
     };
 
     general = {
-      border_size = 3;
-      gaps_in = 6;
-      gaps_out = 12;
+      border_size = 5;
+      gaps_in = 5;
+      gaps_out = {
+        top = 3;
+        right = 10;
+        bottom = 10;
+        left = 10;
+      };
 
       col = {
         active_border = {
           colors = [
-            "rgb(${colors.base0D})"
-            "rgb(${colors.base0C})"
-            "rgb(${colors.base0E})"
+            "rgba(${colors.base0D}b3)"
+            "rgba(${colors.base0E}b3)"
+            "rgba(${colors.base0D}b3)"
           ];
           angle = 45;
         };
-        inactive_border = "rgba(${colors.base03}aa)";
+        inactive_border = "rgba(${colors.base03}66)";
       };
     };
 
@@ -170,11 +175,21 @@ in
         dim_strength = 0.08;
 
         shadow = {
-          enabled = true;
+          enabled = false;
           range = 30;
           render_power = 3;
-          color = "rgba(${colors.base0D}55)";
-          color_inactive = "rgba(1a1a1aaa)";
+          color = {
+            colors = [
+              "rgba(${colors.base09}cc)"
+              "rgba(${colors.base0A}cc)"
+              "rgba(${colors.base08}cc)"
+              "rgba(${colors.base0E}cc)"
+              "rgba(${colors.base0D}cc)"
+              "rgba(${colors.base09}cc)"
+            ];
+            angle = 45;
+          };
+          color_inactive = "rgba(${colors.base03}66)";
         };
 
         blur = {

@@ -162,8 +162,8 @@
         {
           leaf = "border";
           enabled = true;
-          speed = 12;
-          bezier = "easeInOutSine";
+          speed = 10;
+          bezier = "smoothQuint";
         }
         {
           leaf = "borderangle";
