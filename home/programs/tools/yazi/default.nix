@@ -23,17 +23,28 @@
     };
 
     initLua = ''
-      require("full-border"):setup()
+      require("full-border"):setup({
+        type = ui.Border.ROUNDED,
+      })
       require("git"):setup()
+      require("starship"):setup()
 
-      -- Show symlink targets in status bar
+      -- Show symlink targets and active file count in status bar
       Status:children_add(function(self)
         local h = self._current.hovered
         if h and h.link_to then
-          return ui.Span(" -> " .. tostring(h.link_to)):fg("cyan")
+          return ui.Span("   " .. tostring(h.link_to)):fg("cyan"):bold()
         end
         return ""
       end, 3300, Status.RIGHT)
+
+      Status:children_add(function()
+        local count = #cx.active.selected
+        if count > 0 then
+          return ui.Span(" 󰒆  " .. count .. " "):fg("yellow"):bold()
+        end
+        return ""
+      end, 3400, Status.RIGHT)
     '';
 
     settings = {
@@ -46,14 +57,18 @@
         show_hidden = true;
         sort_by = "natural";
         sort_dir_first = true;
-        linemode = "size";
+        sort_sensitive = false;
+        linemode = "size_and_mtime";
+        title_format = "Yazi: {cwd}";
       };
 
       preview = {
         wrap = "yes";
         tab_size = 2;
-        max_width = 1200;
-        max_height = 1200;
+        max_width = 1600;
+        max_height = 1400;
+        image_delay = 15;
+        ueberzug_scale = 1;
       };
 
       plugin = {
@@ -83,6 +98,14 @@
           }
           {
             url = "*.json";
+            run = "rich-preview";
+          }
+          {
+            url = "*.toml";
+            run = "rich-preview";
+          }
+          {
+            url = "*.yaml";
             run = "rich-preview";
           }
         ];
@@ -117,6 +140,11 @@
         on = "T";
         run = "plugin toggle-pane min-preview";
         desc = "Maximize or restore preview pane";
+      }
+      {
+        on = "P";
+        run = "plugin toggle-pane max-preview";
+        desc = "Full-screen preview pane";
       }
       {
         on = [
