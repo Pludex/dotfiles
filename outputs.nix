@@ -39,6 +39,15 @@
   nixvim = {
     coding = {
       host = "dp7530";
+      extraModules = [
+        {
+          launcher.desktop = {
+            enable = true;
+            name = "Coding";
+            icon = ./pkgs/assets/icons/coding.png;
+          };
+        }
+      ];
     };
 
     leetcode = {
