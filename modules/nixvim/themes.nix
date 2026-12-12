@@ -150,7 +150,7 @@ in
     kanagawa-dragon = kanagawa "dragon";
     kanagawa-lotus = kanagawa "lotus";
 
-    neofusion = neofusion;
+    inherit neofusion;
 
     cyberdream-muted = cyberdream {
       variant = "default";

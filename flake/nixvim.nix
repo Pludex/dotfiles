@@ -66,7 +66,7 @@ let
               description = "Extra neovide flags (placed before `--`).";
             };
             settings = mkOption {
-              type = tomlFormat.type;
+              inherit (tomlFormat) type;
               default = { };
               description = ''
                 Neovide config.toml contents. When non-empty, the generated file

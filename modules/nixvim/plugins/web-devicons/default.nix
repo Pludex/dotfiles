@@ -13,8 +13,8 @@ let
     prefix + (lib.concatMapStrings cap parts);
 
   mkEntry = prefix: key: spec: {
-    icon = spec.icon;
-    color = spec.color;
+    inherit (spec) icon;
+    inherit (spec) color;
     cterm_color = spec.cterm;
     name = toHlName prefix key;
   };

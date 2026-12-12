@@ -6,7 +6,6 @@
     firstUseCheck = true;
 
     settings = {
-      # Cấu hình chính từ bản mẫu của bạn
       theme = "catppuccin";
       editor = "${lib.getExe base.tools.editor}";
       dir_editor = "";

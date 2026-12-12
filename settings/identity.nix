@@ -33,7 +33,7 @@
       repoGh
       ;
     email = config.identity.email;
-    groups = config.groups;
+    inherit (config) groups;
 
     ignores = [
       ".direnv/"

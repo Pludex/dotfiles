@@ -52,7 +52,7 @@
         vibrancy_darkness = 0.0;
       };
 
-      themes = config.themes;
+      inherit (config) themes;
       theme = name: config.themes.${name};
       base16Scheme = theme config.appearance.theme;
       polarity = base16Scheme.variant;

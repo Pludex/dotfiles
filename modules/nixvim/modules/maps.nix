@@ -188,7 +188,7 @@ in
   };
 
   config = {
-    keymaps = keymaps;
+    inherit keymaps;
     plugins.which-key.settings.spec = whichKeySpec;
 
     assertions = lib.concatMap (

@@ -103,7 +103,7 @@ in
   config.perSystem =
     { config, base, ... }:
     let
-      pkgs = base.pkgs;
+      inherit (base) pkgs;
       system = pkgs.stdenv.hostPlatform.system;
       groups = config.myPkgsCiGroups;
       ciAge = age.ci;

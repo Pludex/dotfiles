@@ -65,9 +65,11 @@ tooltip label {
 #tray,
 #window,
 #submap {
-  background: linear-gradient(180deg,
-      alpha(@base01, 0.82) 0%,
-      alpha(@base00, 0.78) 100%);
+  background: linear-gradient(
+    180deg,
+    alpha(@base01, 0.82) 0%,
+    alpha(@base00, 0.78) 100%
+  );
 }
 
 /* Content fill inside grouped islands */
@@ -84,9 +86,11 @@ tooltip label {
 #custom-gpu-nvidia,
 #custom-gpu-amd,
 #custom-gpu-intel {
-  background: linear-gradient(180deg,
-      alpha(@base01, 0.82) 0%,
-      alpha(@base00, 0.78) 100%);
+  background: linear-gradient(
+    180deg,
+    alpha(@base01, 0.82) 0%,
+    alpha(@base00, 0.78) 100%
+  );
   padding: 0 7px;
   margin: 0;
 }
@@ -133,11 +137,11 @@ window#waybar.empty #window {
   padding: 0 7px;
 }
 
-#tray>.passive {
+#tray > .passive {
   -gtk-icon-effect: dim;
 }
 
-#tray>.needs-attention {
+#tray > .needs-attention {
   -gtk-icon-effect: highlight;
 }
 
@@ -269,9 +273,11 @@ window#waybar.empty #window {
 #custom-media:hover,
 #clock.4:hover,
 #network:hover {
-  background: linear-gradient(180deg,
-      alpha(@base02, 0.92) 0%,
-      alpha(@base01, 0.95) 100%);
+  background: linear-gradient(
+    180deg,
+    alpha(@base02, 0.92) 0%,
+    alpha(@base01, 0.95) 100%
+  );
   color: @base06;
   box-shadow: inset 0 0 10px alpha(@base0E, 0.38);
 }

@@ -183,7 +183,7 @@ in
     };
 
     perSystem = flake-parts-lib.mkPerSystemOption (
-      { ... }:
+      _:
       {
         options = {
           myPkgsUpdateScripts = mkOption {
@@ -217,7 +217,7 @@ in
     perSystem =
       { base, ... }:
       let
-        pkgs = base.pkgs;
+        inherit (base) pkgs;
 
         entries = failOn problems (
           lib.mapAttrs (name: leaf: build pkgs base.paths.rela.pkgs name leaf) cfg

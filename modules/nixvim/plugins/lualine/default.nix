@@ -5,8 +5,8 @@
   ...
 }:
 let
-  base16Scheme = base.base16Scheme;
-  palette = base16Scheme.palette;
+  inherit (base) base16Scheme;
+  inherit (base16Scheme) palette;
   navicEnabled = config.plugins.navic.enable or false;
 
   mkStatusBadge =

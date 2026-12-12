@@ -58,7 +58,7 @@
 
     # Schema-backed app registry. Legacy definitions still in base.pure.apps
     # are merged in, so hermes keeps working until it is migrated.
-    apps = config.apps;
+    inherit (config) apps;
 
     group = name: config.groups.${name};
     app = name: config.base.pure.apps.${name} or (throw "app: '${name}' is not defined");
