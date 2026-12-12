@@ -6,7 +6,7 @@ pkgs: {
       makeWrapper,
       writers,
       writeText,
-      nix,
+      lix,
       nix-output-monitor,
       nh,
       base,
@@ -14,7 +14,7 @@ pkgs: {
     let
       config = writeText "nixw-config.json" (
         builtins.toJSON {
-          nix = lib.getExe' nix "nix";
+          nix = lib.getExe' lix "nix";
           nom = lib.getExe nix-output-monitor;
           nh = lib.getExe nh;
           dotfiles = base.abs.dotfiles;

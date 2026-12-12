@@ -2,6 +2,7 @@
   base,
   meta,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -13,6 +14,7 @@ in
   config = lib.mkMerge [
     {
       nix = {
+        package = pkgs.lix;
         settings = {
           experimental-features = [
             "nix-command"
