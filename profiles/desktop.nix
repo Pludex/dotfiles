@@ -42,7 +42,7 @@
           "kitty"
           "lazygit"
           "mpv"
-          "nh"
+          # "nh"
           "nix-index"
           "nix-your-shell"
           "nixvim"
