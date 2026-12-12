@@ -1,10 +1,17 @@
 {
   plugins.colorizer = {
     enable = true;
-    lazyLoad.settings.event = [
-      "BufReadPost"
-      "BufNewFile"
-    ];
+    lazyLoad.settings = {
+      event = [
+        "BufReadPost"
+        "BufNewFile"
+      ];
+      cmd = [
+        "ColorizerToggle"
+        "ColorizerAttachToBuffer"
+        "ColorizerReloadAllBuffers"
+      ];
+    };
 
     settings = {
       filetypes = [
@@ -16,6 +23,8 @@
         "!noice"
         "!notify"
         "!help"
+        "!lazy"
+        "!mason"
       ];
 
       buftypes = [
@@ -30,9 +39,10 @@
         RGBA = true;
         RRGGBB = true;
         RRGGBBAA = true;
-        AARRGGBB = false;
+        AARRGGBB = true;
         rgb_fn = true;
         hsl_fn = true;
+        oklch_fn = true;
         css = true;
         css_fn = true;
         names = false;
@@ -45,12 +55,11 @@
           parsers = [ "css" ];
         };
 
-        # Render inline virtualtext swatches instead of mutating text background directly
         mode = "virtualtext";
-        virtualtext = "  ";
+        virtualtext = "󱓻 ";
         virtualtext_inline = true;
-        virtualtext_mode = "background";
-        always_update = false;
+        virtualtext_mode = "foreground";
+        always_update = true;
       };
     };
   };
@@ -60,6 +69,13 @@
       desc = "Toggle Colorizer";
       icon = " ";
       action = "<CMD>ColorizerToggle<CR>";
+      opts.silent = true;
+    };
+    "<leader>uC" = {
+      desc = "Reload Colorizer";
+      icon = "󰑓 ";
+      action = "<CMD>ColorizerReloadAllBuffers<CR>";
+      opts.silent = true;
     };
   };
 }
