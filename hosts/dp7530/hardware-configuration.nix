@@ -59,18 +59,6 @@ in
     options = btrfsOptions "@home";
   };
 
-  fileSystems."/workspaces" = {
-    device = dataDevice;
-    fsType = "btrfs";
-    options = btrfsOptions "@workspaces";
-  };
-
-  fileSystems."/data" = {
-    device = dataDevice;
-    fsType = "btrfs";
-    options = btrfsOptions "@data";
-  };
-
   fileSystems.${base.abs.hub} = {
     device = dataDevice;
     fsType = "btrfs";
@@ -91,6 +79,7 @@ in
     memoryPercent = 50;
   };
 
+  systemd.services.systemd-tmpfiles-setup.unitConfig.RequiresMountsFor = [ base.abs.hub ];
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }

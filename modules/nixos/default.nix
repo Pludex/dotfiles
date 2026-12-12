@@ -114,6 +114,13 @@ in
             mode = "700";
             type = "d";
           };
+
+          "/workspaces" = {
+            user = base.username;
+            group = "coding";
+            argument = base.abs.workspaces;
+            type = "L+";
+          };
         };
 
         users = {
@@ -125,8 +132,6 @@ in
             extraGroups = [ "secrets" ];
           };
         };
-
-        systemd.services.systemd-tmpfiles-setup.unitConfig.RequiresMountsFor = [ base.abs.hub ];
 
         fileSystems.${base.abs.dotfiles-ref} = {
           device = base.abs.dotfiles;
