@@ -182,27 +182,24 @@ in
       '';
     };
 
-    perSystem = flake-parts-lib.mkPerSystemOption (
-      _:
-      {
-        options = {
-          myPkgsUpdateScripts = mkOption {
-            type = types.attrsOf types.package;
-            default = { };
-            description = "Update scripts of `myPkgs` entries, keyed by name.";
-          };
-
-          myPkgsCiGroups = mkOption {
-            type = types.attrsOf (types.listOf types.str);
-            default = { };
-            description = ''
-              Buildable `myPkgs` names on this system, grouped by the `pureBase.cachix`
-              key they are pushed to. Consumed by the CI scripts.
-            '';
-          };
+    perSystem = flake-parts-lib.mkPerSystemOption (_: {
+      options = {
+        myPkgsUpdateScripts = mkOption {
+          type = types.attrsOf types.package;
+          default = { };
+          description = "Update scripts of `myPkgs` entries, keyed by name.";
         };
-      }
-    );
+
+        myPkgsCiGroups = mkOption {
+          type = types.attrsOf (types.listOf types.str);
+          default = { };
+          description = ''
+            Buildable `myPkgs` names on this system, grouped by the `pureBase.cachix`
+            key they are pushed to. Consumed by the CI scripts.
+          '';
+        };
+      };
+    });
   };
 
   config = {
