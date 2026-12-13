@@ -141,11 +141,11 @@ in
       };
 
       # Enable Hyprland blur & fade layer rules for wlogout
-      wayland.windowManager.hyprland.settings.layerrule = [
-        "blur, logout_dialog"
-        "ignorezero, logout_dialog"
-        "animation popin 85%, logout_dialog"
-      ];
+      # wayland.windowManager.hyprland.settings.layerrule = [
+      #   "blur, logout_dialog"
+      #   "ignorezero, logout_dialog"
+      #   "animation popin 85%, logout_dialog"
+      # ];
 
       # 600 keeps Logout after Lock (mkBefore = 500 in hyprlock.nix) and before the common entries (1000)
       programs.wlogout.layout = lib.mkOrder 600 [
