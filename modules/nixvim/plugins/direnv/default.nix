@@ -18,7 +18,6 @@
   };
 
   maps.n = {
-    "<leader>ue" = null;
     "<leader>uea" = {
       desc = "Allow direnv (.envrc)";
       icon = "󰏗 ";
