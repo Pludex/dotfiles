@@ -97,6 +97,11 @@ let
         type = types.attrsOf bindType;
         default = { };
       };
+      catchall = mkOption {
+        type = types.nullOr (types.either types.bool bindType);
+        default = null;
+        description = ''Bind on the "catchall" key, emitted last; true means dsp.submap = "reset"'';
+      };
     };
   };
 
@@ -194,18 +199,37 @@ let
       in
       "function()\n  " + lib.concatStringsSep "\n  " calls + "\nend";
 
-  mkBindLine =
-    name: b:
+  mkBindLineWithKey =
+    keyExpr: name: b:
     let
       parts = [
-        (mkKeyExpr name)
+        keyExpr
         (mkDispatcherExpr name b)
       ]
       ++ lib.optional (b.flags != { }) (mkFilteredTable { } [ ] b.flags);
     in
     "hl.bind(${lib.concatStringsSep ", " parts})";
 
+  mkBindLine = name: b: mkBindLineWithKey (mkKeyExpr name) name b;
+
   mkBindLines = binds: lib.mapAttrsToList mkBindLine binds;
+
+  mkCatchallLines =
+    c:
+    let
+      line = mkBindLineWithKey (luaStr "catchall") "catchall";
+    in
+    if c == null || c == false then
+      [ ]
+    else if c == true then
+      [
+        (line {
+          dsp.submap = "reset";
+          flags = { };
+        })
+      ]
+    else
+      [ (line c) ];
 
   indent = lines: map (l: "  " + l) lines;
 
@@ -213,7 +237,7 @@ let
     submapName: s:
     lib.concatStringsSep "\n" (
       [ "hl.define_submap(${luaStr submapName}, function()" ]
-      ++ indent (mkBindLines s.binds)
+      ++ indent (mkBindLines s.binds ++ mkCatchallLines s.catchall)
       ++ [ "end)" ]
     );
 

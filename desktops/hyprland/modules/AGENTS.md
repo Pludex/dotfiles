@@ -55,6 +55,7 @@ Inside `config.wayland.windowManager.hyprland.extraConfig = lib.mkAfter (...)`:
 8. `programs.hyprland.settings.customLayouts.*` → `hl.layout.register(name, ...)`
 9. `programs.hyprland.settings.binds.*` → `hl.bind(...)`
 10. `programs.hyprland.settings.submaps.*` → `hl.define_submap(name, function() ... end)`
+    (inside each block: the `binds` first, then the `catchall` bind last — §3.5)
 11. `programs.hyprland.settings.startWith` → `hl.on("hyprland.start", function() ... end)` (kept last on purpose)
 
 If you need a different order, edit the list literal in that `config`
@@ -68,6 +69,8 @@ block — the `let`-bound helper definitions are independent of ordering.
 programs.hyprland.settings.mainMod           : str, default "SUPER"
 programs.hyprland.settings.binds             : attrsOf bindType
 programs.hyprland.settings.submaps           : attrsOf submapType
+programs.hyprland.settings.submaps.<name>.binds    : attrsOf bindType, default {}
+programs.hyprland.settings.submaps.<name>.catchall : nullOr (either bool bindType), default null
 programs.hyprland.settings.layouts.dwindle    : nullOr dwindleType,   default null
 programs.hyprland.settings.layouts.master     : nullOr masterType,    default null
 programs.hyprland.settings.layouts.scrolling  : nullOr scrollingType, default null
@@ -87,6 +90,7 @@ programs.hyprland.extraConfig                : attrsOf extraConfigValueType, def
 empty attrset) on purpose — if the user never touches them, no
 corresponding Lua block is emitted at all. Don't change these to `{}`
 defaults; that would silently start emitting no-op calls.
+`submaps.<name>.catchall` follows the same rule: `null` means "emit nothing".
 
 ---
 
@@ -122,6 +126,9 @@ binds."mod+mouse:273" = { dsp."window.resize" = true; flags.mouse = true; };
 ```
 
 → `hl.bind("SUPER+mouse:272", hl.dsp.window.drag(), { mouse = true })`.
+
+The special `catchall` key does **not** go through `mkKeyExpr` (it would be
+uppercased to `CATCHALL`); it has its own option, see §3.5.
 
 ### 3.2 `dsp` — the dispatcher field
 
@@ -178,12 +185,53 @@ Repeat timing is not a bind option: it comes from `input.repeat_delay`
 page. `flags` values are `bool` or `str`, so flags that take a number are not
 expressible yet.
 
+The Submaps wiki page also uses `submap_universal = true` (keeps a bind
+active while a submap is open); it is a plain boolean, so `flags` already
+supports it without any code change.
+
 ### 3.5 `submaps`
 
 `submaps.<name>.binds` uses the same `bindType`/`mkBindLine` as top-level
-`binds`, wrapped in `hl.define_submap("<name>", function() ... end)`. Not
-implemented: `hl.define_submap`'s optional auto-close-to-another-submap
-argument, `catchall` binds, nested submaps.
+`binds`, wrapped in `hl.define_submap("<name>", function() ... end)`.
+
+#### `catchall`
+
+```nix
+submaps.resize = {
+  binds."escape".dsp.submap = "reset";
+  catchall = true;                          # shorthand
+};
+
+submaps.other.catchall.dsp.submap = "reset"; # full form, same shape as a bind
+```
+
+→ inside the submap block, after every other bind:
+
+```lua
+hl.bind("catchall", hl.dsp.submap("reset"))
+```
+
+- `catchall` is `nullOr (either bool bindType)`. `null`/`false` emits
+  nothing; `true` is shorthand for `dsp.submap = "reset"` (no flags); an
+  attrset takes the same `dsp`/`flags` as `binds.<key>`, so it can also
+  swallow keys without leaving the submap (e.g. `dsp.pass`-style or a no-op).
+- **Sourced from the Submaps wiki page ("Catch-All" section):** the exact
+  call `hl.bind("catchall", hl.dsp.submap("reset"))`, and the description
+  that `catchall` fires no matter which key is pressed.
+- **This file's own design:** the separate `catchall` option instead of a
+  `binds."catchall"` key, and always emitting it **last** in the block.
+  Reasoning: `mkKeyExpr` would uppercase `catchall`, and a match-everything
+  bind is least surprising after the specific ones. Whether Hyprland
+  actually cares about the order was not verified (§13 item 16).
+- Implemented through `mkBindLineWithKey` (shared with `mkBindLine`) and
+  `mkCatchallLines`; the key is rendered with `luaStr "catchall"`, never
+  `mkKeyExpr`.
+
+Not implemented (all documented on the Submaps wiki page, just not wired
+up here): `hl.define_submap`'s optional second argument
+(`hl.define_submap(name, "reset" | "<other submap>", fn)`, auto-close after
+one dispatch) and nested submaps. Don't confuse the wiki's version-pinned
+copy (`/0.57.0/...`) with the current page when checking these.
 
 ---
 
@@ -621,6 +669,10 @@ programs.hyprland.settings = {
 - **`isLiteralKeyToken`** — true for bind-key tokens that must keep their
   written casing (`mouse:N`, `code:N`, `switch:...`, `mouse_up`,
   `mouse_down`); used only by `mkKeyExpr` (§3.1).
+- **`mkBindLineWithKey keyExpr name b`** — renders one `hl.bind(...)` line
+  from an already-rendered key expression. `mkBindLine` calls it with
+  `mkKeyExpr name`; `mkCatchallLines` calls it with `luaStr "catchall"` so
+  the key bypasses the uppercase normalisation (§3.5).
 
 When adding a new feature, prefer extending these helpers over writing
 parallel ad-hoc string-building logic.
@@ -706,6 +758,13 @@ silent] "`~~ — **RESOLVED/removed**. Replaced with the documented
     without. Assumed equivalent, not verified. If binds with a modifier
     stop working, change the `lib.concatStringsSep "+"` in `mkKeyExpr` to
     `" + "`.
+16. **`catchall` emitted after the submap's other binds** (§3.5) — the
+    `hl.bind("catchall", hl.dsp.submap("reset"))` call itself is taken from
+    the Submaps wiki page, but nothing there says whether bind order inside
+    `hl.define_submap` matters. Placing it last is this file's choice. If a
+    specific bind in a submap stops firing while `catchall` is set, suspect
+    the ordering first. Also unchecked: whether `catchall` accepts `flags`
+    (it renders them like any bind, e.g. `{ repeating = true }`).
 
 ---
 
@@ -719,9 +778,16 @@ silent] "`~~ — **RESOLVED/removed**. Replaced with the documented
   confirms the flag names in §3.4 and the mouse-bind format
   `hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })`.
   Note the wiki examples write `SUPER + mouse:272` with spaces around `+`;
-  this file emits no spaces (§13 item 14).
+  this file emits no spaces (§13 item 15).
 - Submaps:
   `https://raw.githubusercontent.com/hyprwm/hyprland-wiki/refs/heads/main/content/configuring/core/submaps.md`
+  — this raw URL returned a client error when fetched later (the page has
+  moved). The rendered page that was actually read for `catchall` is
+  `https://wiki.hypr.land/configuring/core/binds/submaps/` (seen through a
+  search result, not fetched in full): it documents the "Catch-All" section
+  (`hl.bind("catchall", hl.dsp.submap("reset"))`), `submap_universal`,
+  nested submaps, and the `hl.define_submap(name, reset, fn)` form (§3.5).
+  Prefer that URL; the `/0.57.0/` copy of the page is a version snapshot.
 - Monitors: `wiki.hypr.land/Configuring/Basics/Monitors/`
 - Dwindle/Master/Scrolling/Monocle layouts:
   `wiki.hypr.land/Configuring/Layouts/{Dwindle,Master,Scrolling,Monocle}-Layout/`
@@ -776,6 +842,10 @@ non-versioned** `wiki.hypr.land/...` URL over a `/0.NN.0/...` snapshot.
 
 ## 15. Code style rules
 
+- **Language and comments**: everything in code is English (identifiers,
+  error messages, option descriptions, comments). Comment only when it is
+  really necessary (a non-obvious constraint or a workaround); don't
+  narrate what the code already says.
 - **Formatting**: `nixfmt`-compatible style — 2-space indent, trailing
   semicolons on every binding, one attribute per line inside multi-field
   `mkOption { ... }` calls once a submodule has more than ~4 short
@@ -810,7 +880,8 @@ non-versioned** `wiki.hypr.land/...` URL over a `/0.NN.0/...` snapshot.
   special key prefix (anything of the form `prefix:value`, or a named
   wheel event) must be added there rather than letting the default
   uppercase path touch it. Hit while binding `Mod + mouse button` to
-  `window.drag`/`window.resize`.
+  `window.drag`/`window.resize`. The same reasoning is why `catchall` is
+  rendered through its own option instead of `mkKeyExpr` (§3.5).
 - **Builtins**: use the un-prefixed global form when Nix exposes one
   (`baseNameOf`, `dirOf`, `toString`, `map`, `removeAttrs`, `import`, ...)
   — `builtins.<name>` is only needed for functions that are _not_
@@ -847,11 +918,11 @@ non-versioned** `wiki.hypr.land/...` URL over a `/0.NN.0/...` snapshot.
 - **Naming**: `mk<Thing>Line` returns a single Lua source line (string).
   `mk<Thing>Lines` (plural) returns a _list_ of lines (used when one Nix
   entry expands to several Lua statements, e.g. `mkAppLines`,
-  `mkBindLines`). `mk<Thing>Expr`/`mk<Thing>Val` return a fragment meant
-  to be embedded inside a larger line, not a standalone statement. Keep
-  this distinction when naming new helpers — it's how you can tell at a
-  glance whether a helper's result needs further wrapping or can go
-  straight into the emission list.
+  `mkBindLines`, `mkCatchallLines`). `mk<Thing>Expr`/`mk<Thing>Val` return a
+  fragment meant to be embedded inside a larger line, not a standalone
+  statement. Keep this distinction when naming new helpers — it's how you
+  can tell at a glance whether a helper's result needs further wrapping or
+  can go straight into the emission list.
 - **No local Nix toolchain in this environment**: there is no `nix`/
   `nix-instantiate` available to test-parse this file in the sandbox this
   file has been edited in. After any nontrivial edit, at minimum
