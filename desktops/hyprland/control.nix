@@ -37,6 +37,11 @@ in
     "XF86AudioPrev" = locked "${player-control} --player=${music} previous";
     "XF86AudioNext" = locked "${player-control} --player=${music} next";
 
+    "Mod+XF86AudioPlay" = locked "${player-control} --ignore-player=${music} play-pause";
+    "Mod+XF86AudioStop" = locked "${player-control} --ignore-player=${music} stop";
+    "Mod+XF86AudioPrev" = locked "${player-control} --ignore-player=${music} previous";
+    "Mod+XF86AudioNext" = locked "${player-control} --ignore-player=${music} next";
+
     "XF86MonBrightnessUp" = repeat "${brightness-control}/bin/brightness-control --inc";
     "XF86MonBrightnessDown" = repeat "${brightness-control}/bin/brightness-control --dec";
 
