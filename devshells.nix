@@ -8,17 +8,22 @@
     }:
     {
       devShells.default = pkgs.mkShell {
-        formatter = pkgs.nixfmt-tree;
         nativeBuildInputs = [
-          pkgs.age
           pkgs.sops
+          pkgs.myPkgs.nix
         ];
         inputsFrom = [ config.pre-commit.devShell ];
       };
 
-      pre-commit.settings.hooks.treefmt = {
-        enable = true;
-        packageOverrides.treefmt = config.treefmt.build.wrapper;
+      pre-commit.settings.hooks = {
+        treefmt = {
+          enable = true;
+          packageOverrides.treefmt = config.treefmt.build.wrapper;
+        };
+
+        statix = {
+          enable = true;
+        };
       };
     };
 

@@ -1,0 +1,9 @@
+
+disabled = [
+  "repeated_keys"
+]
+ignore = [
+  "result",
+  "secrets"
+  ".direnv"
+]
