@@ -41,7 +41,7 @@
 
     players = {
       music = "soundcloud_desktop";
-      musicIcon = " ";
+      musicIcon = "";
       soundcloud = "SoundColud";
       soundcloud-desktop = "soundcloud_desktop";
     };
