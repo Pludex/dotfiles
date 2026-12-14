@@ -1,5 +1,6 @@
 {
   modules.home.programs = {
+    aria2 = ./default.nix;
     bat = ./bat;
     btop = ./btop;
     cava = ./cava;

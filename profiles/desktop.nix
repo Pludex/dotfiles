@@ -16,6 +16,7 @@
         ];
 
         programs = [
+          "aria2"
           "fastfetch"
           "nushell"
           "quiz-bot"
