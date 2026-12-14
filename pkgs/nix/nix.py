@@ -43,18 +43,21 @@ VALUE_FLAGS = {
     "-f": 1, "--file": 1, "-A": 1, "--attr": 1, "--expr": 1, "--apply": 1,
     "-H": 1, "--hostname": 1, "-s": 1, "--specialisation": 1,
     "--target-host": 1, "--build-host": 1, "--root": 1,
-    "-k": 1, "--keep": 1, "-u": 1, "--unset": 1, "--redirect": 2,
 }
 
-# Flags accepted by `nix shell` / `nix develop` but not by `nix build` / `nix print-dev-env`
+NH_VALUE_FLAGS = {**VALUE_FLAGS, "-c": 1, "--configuration": 1, "-U": 1, "--diff": 1}
+
+# Flags accepted by `nix shell` / `nix run` / `nix develop` but not by `nix build` / `nix print-dev-env`
 EXEC_ONLY_FLAGS = {
     "-i": 0, "--ignore-environment": 0,
     "-k": 1, "--keep": 1, "-u": 1, "--unset": 1,
     "--build": 0, "--configure": 0, "--check": 0, "--install": 0,
     "--installcheck": 0, "--unpack": 0, "--patch": 0, "--redirect": 2,
 }
+EXEC_VALUE_FLAGS = {**VALUE_FLAGS, **EXEC_ONLY_FLAGS}
 
 COMMAND_FLAGS = {"-c", "--command"}
+COMMAND_SUBS = {"shell", "develop"}
 FILE_FLAGS = {"-f", "--file", "--expr", "-A", "--attr"}
 
 INSTALLABLE_SUBS = {"eval", "path-info", "log", "copy", "why-depends",
@@ -64,17 +67,20 @@ NOM_SUBS = {"print-dev-env", "bundle"}
 PROFILE_INSTALL_SUBS = {"install", "add"}
 PROFILE_BUILD_SUBS = {"install", "add", "upgrade"}
 
-NH_FLAKE_SUBS = {"switch", "boot", "test", "build", "repl"}
+NH_FLAKE_SUBS = {"switch", "boot", "test", "build", "build-vm", "repl"}
 DIFF_SUBS = {"switch", "boot", "test"}
 NH_GLOBAL_VALUE_FLAGS = {"-e", "--elevation-strategy"}
 NH_GLOBAL_FLAGS = {"-h", "--help", "-V", "--version"}
 NH_VERBOSITY = re.compile(r"-[vq]+")
+NH_NAME_FLAGS = {
+    "os": {"-H", "--hostname"},
+    "darwin": {"-H", "--hostname"},
+    "home": {"-c", "--configuration"},
+}
 CLEAN_KEEP_FLAGS = {"-k", "--keep", "-K", "--keep-since"}
-FLAKE_LOCK_SUBS = {"update", "lock"}
-WRAPPER_FLAGS = {"--allow-write", "--no-nom", "--no-prebuild", "--yes",
+WRAPPER_FLAGS = {"--no-nom", "--no-prebuild", "--yes", "--local",
                  "--show-resolved", "--show-cmd", "--show-diff",
                  "--unfree", "--insecure", "--broken"}
-LOCK_ERROR = re.compile(r"lock file|no-write-lock-file", re.IGNORECASE)
 
 ALLOW_ENV = {
     "unfree": "NIXPKGS_ALLOW_UNFREE",
@@ -83,15 +89,16 @@ ALLOW_ENV = {
 }
 
 DRY_RUN = False
+REF_BASE = DOTFILES_REF
 ENV_OVERRIDES = {}
 
 
 @dataclass(frozen=True)
 class Opts:
-    allow_write: bool = False
     use_nom: bool = True
     no_prebuild: bool = False
     yes: bool = False
+    local: bool = False
     show_resolved: bool = False
     show_cmd: bool = False
     show_diff: bool = False
@@ -164,13 +171,15 @@ def confirm(opts):
 
 
 def parse_wrapper_flags(argv):
-    k = argv.index("--") if "--" in argv else len(argv)
+    head = next((a for a in argv if a not in WRAPPER_FLAGS), None)
+    stops = {"--", *COMMAND_FLAGS} if head in COMMAND_SUBS else {"--"}
+    k = next((i for i, a in enumerate(argv) if a in stops), len(argv))
     own, tail = argv[:k], argv[k:]
     opts = Opts(
-        allow_write="--allow-write" in own,
         use_nom="--no-nom" not in own,
         no_prebuild="--no-prebuild" in own,
         yes="--yes" in own,
+        local="--local" in own,
         show_resolved="--show-resolved" in own,
         show_cmd="--show-cmd" in own,
         show_diff="--show-diff" in own,
@@ -181,7 +190,7 @@ def parse_wrapper_flags(argv):
     return opts, [a for a in own if a not in WRAPPER_FLAGS] + tail
 
 
-def positional_indices(args):
+def positional_indices(args, flags=VALUE_FLAGS):
     out = []
     i = 0
     while i < len(args):
@@ -190,12 +199,23 @@ def positional_indices(args):
             break
         if a.startswith("-"):
             if "=" not in a:
-                i += VALUE_FLAGS.get(a, 0)
+                i += flags.get(a, 0)
             i += 1
             continue
         out.append(i)
         i += 1
     return out
+
+
+def flag_value(args, names):
+    k = args.index("--") if "--" in args else len(args)
+    for i, a in enumerate(args[:k]):
+        name, eq, value = a.partition("=")
+        if name in names:
+            if eq:
+                return value
+            return args[i + 1] if i + 1 < k else None
+    return None
 
 
 def uses_file_input(args):
@@ -224,12 +244,17 @@ def split_command(args):
     return args, []
 
 
-def resolve(inst, allow_write):
+def is_store_link(path):
+    return os.path.islink(path) and os.path.realpath(path).startswith("/nix/store/")
+
+
+def resolve(inst):
     if inst == "dotfiles" or inst.startswith("dotfiles#"):
-        base = DOTFILES if allow_write else DOTFILES_REF
-        return base + inst[len("dotfiles"):]
+        return REF_BASE + inst[len("dotfiles"):]
     if inst.startswith((".", "/", "~")) or "#" in inst or ":" in inst:
         return inst
+    if is_store_link(inst):
+        return f"./{inst}"
     return f"nixpkgs#{inst}"
 
 
@@ -241,33 +266,30 @@ def finish_resolved(items, opts):
     return items
 
 
-def rewrite_installables(rest, opts, first_only=False):
-    pos = positional_indices(rest)
+def rewrite_installables(rest, opts, first_only=False, flags=VALUE_FLAGS):
+    pos = positional_indices(rest, flags)
     if first_only:
         pos = pos[:1]
     for i in pos:
-        rest[i] = resolve(rest[i], opts.allow_write)
+        rest[i] = resolve(rest[i])
     return finish_resolved([rest[i] for i in pos], opts)
 
 
-def rewrite_dotfiles_only(rest, allow_write):
-    for i in positional_indices(rest):
+def rewrite_dotfiles_only(rest, flags=VALUE_FLAGS):
+    for i in positional_indices(rest, flags):
         if rest[i].startswith("dotfiles#") or rest[i] == "dotfiles":
-            rest[i] = resolve(rest[i], allow_write)
+            rest[i] = resolve(rest[i])
 
 
-def rewrite_args(rest, opts, first_only=False):
+def rewrite_args(rest, opts, first_only=False, flags=VALUE_FLAGS):
     if uses_file_input(rest):
-        rewrite_dotfiles_only(rest, opts.allow_write)
+        rewrite_dotfiles_only(rest, flags)
     else:
-        rewrite_installables(rest, opts, first_only)
+        rewrite_installables(rest, opts, first_only, flags)
 
 
 def eval_args(opts):
-    args = [] if opts.allow_write else ["--no-write-lock-file"]
-    if opts.impure:
-        args.append("--impure")
-    return args
+    return ["--impure"] if opts.impure else []
 
 
 def run_with_nom(cmd, opts, nix_cmd=True, stdout=None):
@@ -282,7 +304,6 @@ def run_with_nom(cmd, opts, nix_cmd=True, stdout=None):
                             text=True, errors="replace")
     nom = subprocess.Popen([NOM, "--json"], stdin=subprocess.PIPE,
                            text=True, env=env)
-    saw_lock_error = False
     try:
         for line in proc.stderr:
             if line.startswith("@nix "):
@@ -292,7 +313,6 @@ def run_with_nom(cmd, opts, nix_cmd=True, stdout=None):
                 except BrokenPipeError:
                     pass
             else:
-                saw_lock_error |= bool(LOCK_ERROR.search(line))
                 sys.stderr.write(line)
     finally:
         proc.stderr.close()
@@ -302,17 +322,13 @@ def run_with_nom(cmd, opts, nix_cmd=True, stdout=None):
         except BrokenPipeError:
             pass
         nom.wait()
-
-    if rc and saw_lock_error and not opts.allow_write:
-        print("nix: flake.lock needs updating. Re-run with --allow-write to write it.",
-              file=sys.stderr)
     return rc
 
 
 def prebuild(args, opts):
     if opts.no_prebuild or not nom_active(opts):
         return
-    if not (positional_indices(args) or uses_file_input(args)):
+    if not (positional_indices(args, EXEC_VALUE_FLAGS) or uses_file_input(args)):
         return
     cmd = nix("build", "--no-link", *eval_args(opts), *strip_flags(args, EXEC_ONLY_FLAGS))
     rc = run_with_nom(cmd, opts)
@@ -330,7 +346,7 @@ def cmd_build(rest, opts):
 
 def cmd_shell(rest, opts):
     args, command = split_command(rest)
-    rewrite_args(args, opts)
+    rewrite_args(args, opts, flags=EXEC_VALUE_FLAGS)
     prebuild(args, opts)
     cmd = nix("shell", *eval_args(opts), *args, *(["-c", *command] if command else []))
     exec_cmd(cmd, base_env())
@@ -339,15 +355,15 @@ def cmd_shell(rest, opts):
 def cmd_run(rest, opts):
     k = rest.index("--") if "--" in rest else len(rest)
     args, tail = rest[:k], rest[k:]
-    rewrite_args(args, opts, first_only=True)
-    pos = positional_indices(args)
+    rewrite_args(args, opts, first_only=True, flags=EXEC_VALUE_FLAGS)
+    pos = positional_indices(args, EXEC_VALUE_FLAGS)
     prebuild(args[:pos[0] + 1] if pos else args, opts)
     exec_cmd(nix("run", *eval_args(opts), *args, *tail), base_env())
 
 
 def cmd_develop(rest, opts):
     args, command = split_command(rest)
-    rewrite_args(args, opts, first_only=True)
+    rewrite_args(args, opts, first_only=True, flags=EXEC_VALUE_FLAGS)
     if nom_active(opts) and not opts.no_prebuild:
         probe = nix("print-dev-env", *eval_args(opts), *strip_flags(args, EXEC_ONLY_FLAGS))
         rc = run_with_nom(probe, opts, stdout=subprocess.DEVNULL)
@@ -383,12 +399,7 @@ def cmd_flake(rest, opts):
     if not rest:
         exec_cmd(nix("flake"), base_env())
     sub, args = rest[0], rest[1:]
-    if sub in FLAKE_LOCK_SUBS:
-        if not opts.allow_write:
-            die(f"'nix flake {sub}' would write flake.lock in the current directory. "
-                "Add --allow-write if that is what you want.")
-    else:
-        rewrite_dotfiles_only(args, opts.allow_write)
+    rewrite_dotfiles_only(args)
     cmd = nix("flake", sub, *args)
     if sub == "check":
         return run_with_nom(cmd, opts)
@@ -401,11 +412,11 @@ def is_flake_ref(ref):
     return "#" in ref or ":" in ref
 
 
-def cmd_search(rest, opts):
+def cmd_search(rest, _opts):
     pos = positional_indices(rest)
     if pos and not is_flake_ref(rest[pos[0]]):
         rest.insert(pos[0], "nixpkgs")
-    rewrite_dotfiles_only(rest, opts.allow_write)
+    rewrite_dotfiles_only(rest)
     exec_cmd(nix("search", *rest), base_env())
 
 
@@ -421,8 +432,8 @@ def cmd_size(rest, opts):
     exec_cmd(nix("path-info", "-Sh", *eval_args(opts), *rest), base_env())
 
 
-def cmd_passthrough(sub, rest, opts):
-    rewrite_dotfiles_only(rest, opts.allow_write)
+def cmd_passthrough(sub, rest, _opts):
+    rewrite_dotfiles_only(rest)
     exec_cmd(nix(sub, *rest), base_env())
 
 
@@ -486,6 +497,10 @@ def default_name(kind):
     return socket.gethostname()
 
 
+def nh_name(kind, rest, positional):
+    return positional or flag_value(rest, NH_NAME_FLAGS[kind]) or default_name(kind)
+
+
 def diff_spec(kind, name):
     if kind == "home":
         return f'homeConfigurations."{name}".activationPackage', str(home_profile())
@@ -510,9 +525,9 @@ def show_closure_diff(kind, name, opts):
 
 
 def cmd_diff(kind, rest, opts):
-    pos = positional_indices(rest)
-    name = rest[pos[0]] if pos else default_name(kind)
-    show_closure_diff(kind, name, opts)
+    pos = positional_indices(rest, NH_VALUE_FLAGS)
+    positional = rest[pos[0]] if pos else None
+    show_closure_diff(kind, nh_name(kind, rest, positional), opts)
     return 0
 
 
@@ -528,22 +543,23 @@ def cmd_nh(kind, rest, opts):
         return cmd_diff(kind, rest, opts)
 
     if sub in NH_FLAKE_SUBS:
-        pos = positional_indices(rest)
-        if pos:
-            host = rest.pop(pos[0])
-        elif kind in ("os", "darwin"):
-            host = socket.gethostname()
-        else:
-            host = None
-        target = f"{DOTFILES}#{host}" if host else DOTFILES
+        pos = positional_indices(rest, NH_VALUE_FLAGS)
+        positional = rest.pop(pos[0]) if pos else None
+        name = nh_name(kind, rest, positional)
+        target = DOTFILES if kind == "home" and not positional else f"{DOTFILES}#{name}"
         finish_resolved([target], opts)
 
-        if opts.show_diff and kind in ("os", "darwin") and sub in DIFF_SUBS and not DRY_RUN:
-            show_closure_diff(kind, host, opts)
+        if opts.show_diff and sub in DIFF_SUBS and not DRY_RUN:
+            show_closure_diff(kind, name, opts)
             if not confirm(opts):
                 die("cancelled", 130)
 
-        rest.append(target)
+        k = rest.index("--") if "--" in rest else len(rest)
+        rest.insert(k, target)
+        if opts.impure:
+            if "--" not in rest:
+                rest.append("--")
+            rest.append("--impure")
 
     exec_cmd([NH, *global_args, kind, sub, *rest], nh_env())
 
@@ -575,9 +591,11 @@ HANDLERS = {
 
 
 def main(argv):
-    global DRY_RUN
+    global DRY_RUN, REF_BASE
     opts, args = parse_wrapper_flags(argv)
     DRY_RUN = opts.show_cmd
+    if opts.local:
+        REF_BASE = DOTFILES
     ENV_OVERRIDES.update({var: "1" for attr, var in ALLOW_ENV.items() if getattr(opts, attr)})
 
     if not args:
@@ -593,4 +611,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)

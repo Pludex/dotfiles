@@ -21,6 +21,12 @@ pkgs: {
           dotfiles_ref = base.abs.dotfiles-ref;
           substituters = builtins.attrNames base.binary-cache;
           trusted_keys = builtins.attrValues base.binary-cache;
+          clean_defaults = [
+            "--keep"
+            "5"
+            "--keep-since"
+            "7d"
+          ];
         }
       );
 
