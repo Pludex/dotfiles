@@ -4,6 +4,6 @@ disabled = [
 ]
 ignore = [
   "result",
-  "secrets"
+  "secrets",
   ".direnv"
 ]
