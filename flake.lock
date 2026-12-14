@@ -770,7 +770,7 @@
         "type": "github"
       }
     },
-    "git-hook": {
+    "git-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_2",
         "nixpkgs": [
@@ -1968,7 +1968,7 @@
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts_2",
         "ghostty-cursor": "ghostty-cursor",
-        "git-hook": "git-hook",
+        "git-hooks": "git-hooks",
         "hermes-agent": "hermes-agent",
         "hermes-desktop-theme-pack": "hermes-desktop-theme-pack",
         "home-manager": "home-manager",

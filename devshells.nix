@@ -28,6 +28,6 @@
     };
 
   imports = [
-    inputs.git-hook.flakeModule
+    inputs.git-hooks.flakeModule
   ];
 }
