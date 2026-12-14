@@ -3,3 +3,4 @@
 !.aider.conf.yml
 **/result/
 **/result
+.pre-commit-config.yaml
