@@ -35,10 +35,6 @@
         synchronized_sync = 1;
       };
 
-      color = {
-        gradient = 1;
-      };
-
       smoothing = {
         integral = 77;
         monstercat = 1;
