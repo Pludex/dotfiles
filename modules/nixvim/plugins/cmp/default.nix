@@ -1,4 +1,27 @@
-{ base, lib, ... }:
+{
+  base,
+  config,
+  lib,
+  ...
+}:
+let
+  cmpEnabled = config.plugins.cmp.enable;
+  mkCmpMap =
+    modePath: key: desc: icon: extra:
+    {
+      enable = cmpEnabled;
+      action = null;
+      inherit desc icon;
+      managedBy = [
+        "plugins"
+        "cmp"
+        "settings"
+        modePath
+        key
+      ];
+    }
+    // extra;
+in
 {
   plugins.cmp = {
     enable = false;
@@ -136,151 +159,60 @@
           "abbr"
           "menu"
         ];
-        format = lib.mkForce ''
-          require("lspkind").cmp_format({
-            mode = "symbol_text",
-            maxwidth = {
-              menu = 48,
-              abbr = 48,
-            },
-            ellipsis_char = "…",
-            show_labelDetails = true,
-            menu = {
-              nvim_lsp = "[LSP]",
-              luasnip = "[Snip]",
-              buffer = "[Buf]",
-              path = "[Path]",
-            },
-            before = function(entry, vim_item)
-              -- Keep source tag paired with optional labelDetails for crisp scanability
-              local source_tag = ({
+        format = lib.mkForce {
+          __raw = ''
+            require("lspkind").cmp_format({
+              mode = "symbol_text",
+              maxwidth = {
+                menu = 48,
+                abbr = 48,
+              },
+              ellipsis_char = "…",
+              show_labelDetails = true,
+              menu = {
                 nvim_lsp = "[LSP]",
                 luasnip = "[Snip]",
                 buffer = "[Buf]",
                 path = "[Path]",
-              })[entry.source.name] or ""
+              },
+              before = function(entry, vim_item)
+                local source_tag = ({
+                  nvim_lsp = "[LSP]",
+                  luasnip = "[Snip]",
+                  buffer = "[Buf]",
+                  path = "[Path]",
+                })[entry.source.name] or ""
 
-              if source_tag ~= "" then
-                if vim_item.menu and vim_item.menu ~= "" then
-                  vim_item.menu = source_tag .. " " .. vim_item.menu
-                else
-                  vim_item.menu = source_tag
+                if source_tag ~= "" then
+                  if vim_item.menu and vim_item.menu ~= "" then
+                    vim_item.menu = source_tag .. " " .. vim_item.menu
+                  else
+                    vim_item.menu = source_tag
+                  end
                 end
-              end
 
-              return vim_item
-            end,
-          })
-        '';
+                return vim_item
+              end,
+            })
+          '';
+        };
       };
     };
   };
 
   maps.i = {
-    "<A-u>" = {
-      desc = "Toggle completion menu";
-      icon = "󰌌 ";
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<A-u>"
-      ];
-    };
-    "<C-d>" = {
-      desc = "Scroll completion docs up";
-      icon = "󰁝 ";
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<C-d>"
-      ];
-    };
-    "<C-k>" = {
-      desc = "Scroll completion docs down";
-      icon = "󰁅 ";
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<C-k>"
-      ];
-    };
-    "<CR>" = {
-      desc = "Confirm completion item";
-      icon = "󰌒 ";
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<CR>"
-      ];
-    };
-    "<Tab>" = {
-      desc = "Next item or snippet jump";
-      icon = "󰒭 ";
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<Tab>"
-      ];
-    };
-    "<S-Tab>" = {
-      desc = "Previous item or snippet jump back";
-      icon = "󰒮 ";
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<S-Tab>"
-      ];
-    };
-    "<Down>" = {
-      desc = "Select next item or expand snippet";
-      icon = "󰁅 ";
-      hidden = true;
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<Down>"
-      ];
-    };
-    "<Up>" = {
-      desc = "Select previous item or jump back";
-      icon = "󰁝 ";
-      hidden = true;
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<Up>"
-      ];
-    };
+    "<A-u>" = mkCmpMap "mapping" "<A-u>" "Toggle completion menu" "󰌌 " { };
+    "<C-d>" = mkCmpMap "mapping" "<C-d>" "Scroll completion docs up" "󰁝 " { };
+    "<C-k>" = mkCmpMap "mapping" "<C-k>" "Scroll completion docs down" "󰁅 " { };
+    "<CR>" = mkCmpMap "mapping" "<CR>" "Confirm completion item" "󰌒 " { };
+    "<Tab>" = mkCmpMap "mapping" "<Tab>" "Next item or snippet jump" "󰒭 " { };
+    "<S-Tab>" = mkCmpMap "mapping" "<S-Tab>" "Previous item or snippet jump back" "󰒮 " { };
+    "<Down>" = mkCmpMap "mapping" "<Down>" "Select next item or expand snippet" "󰁅 " { hidden = true; };
+    "<Up>" = mkCmpMap "mapping" "<Up>" "Select previous item or jump back" "󰁝 " { hidden = true; };
   };
 
   maps.c = {
-    "<A-u>" = {
-      desc = "Toggle cmdline completion";
-      icon = "󰌌 ";
-      managedBy = [
-        "plugins"
-        "cmp"
-        "settings"
-        "mapping"
-        "<A-u>"
-      ];
-    };
+    "<A-u>" = mkCmpMap "mapping" "<A-u>" "Toggle cmdline completion" "󰌌 " { };
   };
 
   highlight = {
