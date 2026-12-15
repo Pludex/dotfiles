@@ -10,6 +10,11 @@ let
       end
     '';
   };
+
+  mkDiffviewMap = desc: icon: action: {
+    inherit desc icon action;
+    opts.silent = true;
+  };
 in
 {
   plugins.diffview = {
@@ -42,7 +47,7 @@ in
           silent = true;
         }
         {
-          __unkeyed-1 = "<leader>gh";
+          __unkeyed-1 = "<leader>gvh";
           __unkeyed-2 = "<CMD>DiffviewFileHistory %<CR>";
           mode = "n";
           desc = "Diffview current file history";
@@ -104,26 +109,10 @@ in
   };
 
   maps.n = {
-    "<A-g>" = {
-      desc = "Toggle Diffview";
-      icon = " ";
-      action = toggleDiffview;
-    };
-    "<leader>gv" = {
-      desc = "Toggle Diffview";
-      icon = " ";
-      action = toggleDiffview;
-    };
-    "<leader>gh" = {
-      desc = "Diffview current file history";
-      icon = " ";
-      action = "<CMD>DiffviewFileHistory %<CR>";
-    };
-    "<leader>gH" = {
-      desc = "Diffview repo history";
-      icon = " ";
-      action = "<CMD>DiffviewFileHistory<CR>";
-    };
+    "<A-g>" = mkDiffviewMap "Toggle Diffview" " " toggleDiffview;
+    "<leader>gv" = mkDiffviewMap "Toggle Diffview" " " toggleDiffview;
+    "<leader>gvh" = mkDiffviewMap "Diffview current file history" " " "<CMD>DiffviewFileHistory %<CR>";
+    "<leader>gH" = mkDiffviewMap "Diffview repo history" " " "<CMD>DiffviewFileHistory<CR>";
   };
 
   highlight = {
