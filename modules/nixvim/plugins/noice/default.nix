@@ -9,6 +9,15 @@ let
       end
     '';
   };
+
+  scrollMap = delta: desc: icon: {
+    inherit desc icon;
+    action = scrollLspDoc delta;
+    opts = {
+      expr = true;
+      silent = true;
+    };
+  };
 in
 {
   plugins.nui.enable = true;
@@ -70,78 +79,6 @@ in
     };
   };
 
-  extraConfigLuaPost = ''
-    do
-      local max_tries = 8
-      local retry_delay_ms = 800
-      local tries = 0
-      local scheduled_retry = false
-
-      local function is_ui_attached()
-        for _, ui in ipairs(vim.api.nvim_list_uis()) do
-          if ui.ext_cmdline then
-            return true
-          end
-        end
-        return false
-      end
-
-      local function schedule_retry(delay_ms)
-        if scheduled_retry or tries >= max_tries then
-          return
-        end
-        scheduled_retry = true
-        vim.defer_fn(function()
-          scheduled_retry = false
-          attach_noice()
-        end, delay_ms)
-      end
-
-      function attach_noice()
-        tries = tries + 1
-
-        vim.api.nvim_exec_autocmds("User", { pattern = "NoiceReady" })
-
-        local ok_lzn, lzn = pcall(require, "lz.n")
-        if ok_lzn and type(lzn.trigger_load) == "function" then
-          if not pcall(lzn.trigger_load, "noice.nvim") then
-            pcall(lzn.trigger_load, "noice")
-          end
-        end
-
-        local ok_noice, noice = pcall(require, "noice")
-        if ok_noice and type(noice.enable) == "function" then
-          pcall(noice.enable)
-        end
-
-        if not is_ui_attached() then
-          schedule_retry(retry_delay_ms)
-        end
-      end
-
-      vim.api.nvim_create_autocmd("VimEnter", {
-        once = true,
-        callback = function()
-          schedule_retry(1500)
-        end,
-      })
-
-      vim.api.nvim_create_autocmd("CmdlineEnter", {
-        once = true,
-        callback = function()
-          -- Defer until after entering cmdline so initial command input is not blocked
-          vim.api.nvim_create_autocmd({ "CmdlineChanged", "SafeState" }, {
-            once = true,
-            callback = function()
-              if tries == 0 then
-                schedule_retry(250)
-              end
-            end,
-          })
-        end,
-      })
-    end
-  '';
   plugins.noice = {
     enable = true;
     # Defer UI takeover until after initial render to avoid startup latency
@@ -473,96 +410,145 @@ in
     };
   };
 
+  autoCmd = [
+    {
+      event = [ "VimEnter" ];
+      once = true;
+      callback.__raw = ''
+        function()
+          local max_tries = 8
+          local retry_delay_ms = 800
+          local tries = 0
+          local scheduled_retry = false
+
+          local function is_ui_attached()
+            for _, ui in ipairs(vim.api.nvim_list_uis()) do
+              if ui.ext_cmdline then
+                return true
+              end
+            end
+            return false
+          end
+
+          local function schedule_retry(delay_ms)
+            if scheduled_retry or tries >= max_tries then
+              return
+            end
+            scheduled_retry = true
+            vim.defer_fn(function()
+              scheduled_retry = false
+              if type(_G.attach_noice) == "function" then
+                _G.attach_noice()
+              end
+            end, delay_ms)
+          end
+
+          _G.attach_noice = function()
+            tries = tries + 1
+
+            vim.api.nvim_exec_autocmds("User", { pattern = "NoiceReady" })
+
+            local ok_lzn, lzn = pcall(require, "lz.n")
+            if ok_lzn and type(lzn.trigger_load) == "function" then
+              if not pcall(lzn.trigger_load, "noice.nvim") then
+                pcall(lzn.trigger_load, "noice")
+              end
+            end
+
+            local ok_noice, noice = pcall(require, "noice")
+            if ok_noice and type(noice.enable) == "function" then
+              pcall(noice.enable)
+            end
+
+            if not is_ui_attached() then
+              schedule_retry(retry_delay_ms)
+            end
+          end
+
+          schedule_retry(1500)
+
+          vim.api.nvim_create_autocmd("CmdlineEnter", {
+            once = true,
+            callback = function()
+              -- Defer until after entering cmdline so initial command input is not blocked
+              vim.api.nvim_create_autocmd({ "CmdlineChanged", "SafeState" }, {
+                once = true,
+                callback = function()
+                  if tries == 0 then
+                    schedule_retry(250)
+                  end
+                end,
+              })
+            end,
+          })
+        end
+      '';
+    }
+  ];
+
   maps.n = {
     "<leader>nl" = {
       desc = "Last message";
       icon = "󰍡 ";
       action = "<CMD>Noice last<CR>";
+      opts.silent = true;
     };
     "<leader>ne" = {
       desc = "Noice errors";
       icon = " ";
       action = "<CMD>Noice errors<CR>";
+      opts.silent = true;
     };
     "<leader>nh" = {
       desc = "Noice history";
       icon = "󰋚 ";
       action = "<CMD>Noice history<CR>";
+      opts.silent = true;
     };
     "<leader>nH" = {
       desc = "Snacks notification history";
       icon = "󰎟 ";
-      action = {
-        __raw = ''
-          function()
-            require("snacks").notifier.show_history()
-          end
-        '';
-      };
+      action.__raw = ''
+        function()
+          require("snacks").notifier.show_history()
+        end
+      '';
+      opts.silent = true;
     };
     "<leader>nd" = {
       desc = "Dismiss Noice";
       icon = "󰎟 ";
       action = "<CMD>Noice dismiss<CR>";
+      opts.silent = true;
     };
     "<leader>na" = {
       desc = "All messages";
       icon = "󰎟 ";
       action = "<CMD>Noice all<CR>";
+      opts.silent = true;
     };
     "<leader>un" = {
       desc = "Dismiss all notifications";
       icon = "󰎟 ";
-      action = {
-        __raw = ''
-          function()
-            require("snacks").notifier.hide()
-          end
-        '';
-      };
+      action.__raw = ''
+        function()
+          require("snacks").notifier.hide()
+        end
+      '';
+      opts.silent = true;
     };
-    "<C-f>" = {
-      desc = "Scroll forward in LSP doc";
-      icon = "󰁅 ";
-      opts.expr = true;
-      action = scrollLspDoc 4;
-    };
-    "<C-b>" = {
-      desc = "Scroll backward in LSP doc";
-      icon = "󰁝 ";
-      opts.expr = true;
-      action = scrollLspDoc (-4);
-    };
+    "<C-f>" = scrollMap 4 "Scroll forward in LSP doc" "󰁅 ";
+    "<C-b>" = scrollMap (-4) "Scroll backward in LSP doc" "󰁝 ";
   };
 
   maps.i = {
-    "<C-f>" = {
-      desc = "Scroll forward in LSP doc";
-      icon = "󰁅 ";
-      opts.expr = true;
-      action = scrollLspDoc 4;
-    };
-    "<C-b>" = {
-      desc = "Scroll backward in LSP doc";
-      icon = "󰁝 ";
-      opts.expr = true;
-      action = scrollLspDoc (-4);
-    };
+    "<C-f>" = scrollMap 4 "Scroll forward in LSP doc" "󰁅 ";
+    "<C-b>" = scrollMap (-4) "Scroll backward in LSP doc" "󰁝 ";
   };
 
   maps.s = {
-    "<C-f>" = {
-      desc = "Scroll forward in LSP doc";
-      icon = "󰁅 ";
-      opts.expr = true;
-      action = scrollLspDoc 4;
-    };
-    "<C-b>" = {
-      desc = "Scroll backward in LSP doc";
-      icon = "󰁝 ";
-      opts.expr = true;
-      action = scrollLspDoc (-4);
-    };
+    "<C-f>" = scrollMap 4 "Scroll forward in LSP doc" "󰁅 ";
+    "<C-b>" = scrollMap (-4) "Scroll backward in LSP doc" "󰁝 ";
   };
 
   highlight = {
