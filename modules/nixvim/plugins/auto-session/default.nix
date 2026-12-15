@@ -54,42 +54,29 @@
   };
 
   maps.n = {
-    "<leader>S" = {
-      action = null;
-      desc = "Session";
-      icon = "󰁯 ";
-    };
-    "<leader>Ss" = {
-      action = "<cmd>SessionSave<CR>";
+    "<leader>qs" = {
+      action = "<CMD>SessionSave<CR>";
       desc = "Save current session";
       icon = "󰆓 ";
-      opts = {
-        silent = true;
-      };
+      opts.silent = true;
     };
-    "<leader>Sr" = {
-      action = "<cmd>SessionRestore<CR>";
+    "<leader>qr" = {
+      action = "<CMD>SessionRestore<CR>";
       desc = "Restore current session";
       icon = "󰑓 ";
-      opts = {
-        silent = true;
-      };
+      opts.silent = true;
     };
-    "<leader>Sf" = {
-      action = "<cmd>SessionSearch<CR>";
+    "<leader>qf" = {
+      action = "<CMD>SessionSearch<CR>";
       desc = "Search sessions";
       icon = "󰍉 ";
-      opts = {
-        silent = true;
-      };
+      opts.silent = true;
     };
-    "<leader>Sd" = {
-      action = "<cmd>SessionDelete<CR>";
+    "<leader>qd" = {
+      action = "<CMD>SessionDelete<CR>";
       desc = "Delete current session";
       icon = "󰆴 ";
-      opts = {
-        silent = true;
-      };
+      opts.silent = true;
     };
   };
 }
