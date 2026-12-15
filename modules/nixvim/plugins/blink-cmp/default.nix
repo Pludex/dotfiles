@@ -1,6 +1,20 @@
 { base, ... }:
 let
   p = base.base16Scheme.palette;
+  mkBlinkMap =
+    key: desc: icon: extra:
+    {
+      action = null;
+      inherit desc icon;
+      managedBy = [
+        "plugins"
+        "blink-cmp"
+        "settings"
+        "keymap"
+        key
+      ];
+    }
+    // extra;
 in
 {
   plugins.blink-cmp = {
@@ -38,7 +52,7 @@ in
           "fallback"
         ];
 
-        "<C-space>" = [
+        "<C-Space>" = [
           "show"
           "show_documentation"
           "hide_documentation"
@@ -132,7 +146,6 @@ in
                       end
                     end
 
-                    -- Fallback to lspkind symbol or default kind_icon for remaining kinds
                     local icon = nil
                     if lspkind_ok then
                       local kind_arg = ctx.kind_name or ctx.kind
@@ -252,107 +265,15 @@ in
   };
 
   maps.i = {
-    "<A-j>" = {
-      desc = "Select next completion item";
-      icon = "󰒭 ";
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<A-j>"
-      ];
-    };
-    "<A-k>" = {
-      desc = "Select previous completion item";
-      icon = "󰒮 ";
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<A-k>"
-      ];
-    };
-    "<Down>" = {
-      desc = "Select next completion item";
-      icon = "󰒭 ";
-      hidden = true;
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<Down>"
-      ];
-    };
-    "<Up>" = {
-      desc = "Select previous completion item";
-      icon = "󰒮 ";
-      hidden = true;
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<Up>"
-      ];
-    };
-    "<C-u>" = {
-      desc = "Scroll completion docs up";
-      icon = "󰁝 ";
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<C-u>"
-      ];
-    };
-    "<C-d>" = {
-      desc = "Scroll completion docs down";
-      icon = "󰁅 ";
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<C-d>"
-      ];
-    };
-    "<C-space>" = {
-      desc = "Toggle completion and docs";
-      icon = "󰌌 ";
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<C-space>"
-      ];
-    };
-    "<C-e>" = {
-      desc = "Hide completion menu";
-      icon = "󰅖 ";
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<C-e>"
-      ];
-    };
-    "<Tab>" = {
-      desc = "Accept completion item";
-      icon = "󰌒 ";
-      managedBy = [
-        "plugins"
-        "blink-cmp"
-        "settings"
-        "keymap"
-        "<Tab>"
-      ];
-    };
+    "<A-j>" = mkBlinkMap "<A-j>" "Select next completion item" "󰒭 " { };
+    "<A-k>" = mkBlinkMap "<A-k>" "Select previous completion item" "󰒮 " { };
+    "<Down>" = mkBlinkMap "<Down>" "Select next completion item" "󰒭 " { hidden = true; };
+    "<Up>" = mkBlinkMap "<Up>" "Select previous completion item" "󰒮 " { hidden = true; };
+    "<C-u>" = mkBlinkMap "<C-u>" "Scroll completion docs up" "󰁝 " { };
+    "<C-d>" = mkBlinkMap "<C-d>" "Scroll completion docs down" "󰁅 " { };
+    "<C-Space>" = mkBlinkMap "<C-Space>" "Toggle completion and docs" "󰌌 " { };
+    "<C-e>" = mkBlinkMap "<C-e>" "Hide completion menu" "󰅖 " { };
+    "<Tab>" = mkBlinkMap "<Tab>" "Accept completion item" "󰌒 " { };
   };
 
   highlight = {
@@ -401,7 +322,6 @@ in
       fg = "#${p.base03}";
     };
 
-    # Per-kind highlight groups mapped to Base16 accent slots
     BlinkCmpKindText = {
       fg = "#${p.base05}";
     };
