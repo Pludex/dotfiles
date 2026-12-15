@@ -24,44 +24,30 @@
     };
   };
 
-  autoCmd = [
-    {
-      event = [ "FileType" ];
-      pattern = [ "lazygit" ];
-      callback.__raw = ''
-        function(ev)
-          -- Override global terminal <Esc> mapping so lazygit handles <Esc> directly
-          vim.keymap.set("t", "<Esc>", "<Esc>", {
-            buffer = ev.buf,
-            noremap = true,
-            silent = true,
-            desc = "Pass Esc to LazyGit",
-          })
-        end
-      '';
-    }
-  ];
-
   maps.n = {
     "<C-;>" = {
       desc = "LazyGit";
       icon = "󰊢 ";
       action = "<CMD>LazyGit<CR>";
+      opts.silent = true;
     };
     "<leader>gg" = {
       desc = "LazyGit";
       icon = "󰊢 ";
       action = "<CMD>LazyGit<CR>";
+      opts.silent = true;
     };
     "<leader>gf" = {
       desc = "Current file history";
       icon = "󰋚 ";
       action = "<CMD>LazyGitFilterCurrentFile<CR>";
+      opts.silent = true;
     };
     "<leader>gc" = {
       desc = "Project commits";
       icon = " ";
       action = "<CMD>LazyGitFilter<CR>";
+      opts.silent = true;
     };
   };
 
@@ -71,6 +57,23 @@
       desc = "Close LazyGit";
       icon = "󰅖 ";
       action = "q";
+      opts.silent = true;
+    };
+    "<Esc>" = {
+      # Pass Esc directly to lazygit when inside a lazygit terminal buffer
+      desc = "Pass Esc to LazyGit";
+      action.__raw = ''
+        function()
+          if vim.bo.filetype == "lazygit" then
+            return "<Esc>"
+          end
+          return vim.api.nvim_replace_termcodes("<C-\\><C-n>", true, false, true)
+        end
+      '';
+      opts = {
+        expr = true;
+        silent = true;
+      };
     };
   };
 
