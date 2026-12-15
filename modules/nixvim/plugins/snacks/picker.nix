@@ -1,5 +1,7 @@
-{ base, ... }:
+{ base, config, ... }:
 let
+  telescopeEnabled = config.plugins.telescope.enable or false;
+
   openPicker = source: {
     __raw = ''
       function()
@@ -7,13 +9,19 @@ let
       end
     '';
   };
+
+  mkPickerMap = desc: icon: action: {
+    inherit desc icon action;
+    opts.silent = true;
+  };
 in
 {
   plugins.snacks = {
     enable = true;
 
     settings.picker = {
-      enabled = true;
+      # Disable snacks.picker when telescope is enabled so pickers do not overlap
+      enabled = !telescopeEnabled;
 
       prompt = base.glyphs.prompt;
 
@@ -122,59 +130,35 @@ in
   };
 
   maps.n = {
-    "<A-a>" = {
+    "<A-a>" =
       # Fast file finder with Alt+a matching picker cancel shortcut
-      desc = "Find files";
-      icon = "󰈞 ";
-      action = openPicker "files";
-    };
-    "<A-w>" = {
+      mkPickerMap "Find files" "󰈞 " (openPicker "files");
+    "<A-w>" =
       # Quick buffer switcher with Alt+w matching picker cancel shortcut
-      desc = "List buffers";
-      icon = "󰈙 ";
-      action = openPicker "buffers";
-    };
-    "<leader><leader>" = {
+      mkPickerMap "List buffers" "󰈙 " (openPicker "buffers");
+    "<leader><leader>" =
       # Blended smart picker combining recent files, buffers, and project files
-      desc = "Smart picker";
-      icon = "󰥨 ";
-      action = openPicker "smart";
-    };
-    "<leader>fg" = {
+      mkPickerMap "Smart picker" "󰥨 " (openPicker "smart");
+    "<leader>fg" =
       # Live text search across the workspace using ripgrep
-      desc = "Grep workspace";
-      icon = "󰱽 ";
-      action = openPicker "grep";
-    };
-    "<leader>fr" = {
+      mkPickerMap "Grep workspace" "󰱽 " (openPicker "grep");
+    "<leader>fr" =
       # Reopen the most recently used picker state
-      desc = "Resume last picker";
-      icon = "󰁯 ";
-      action = {
+      mkPickerMap "Resume last picker" "󰁯 " {
         __raw = ''
           function()
             require("snacks").picker.resume()
           end
         '';
       };
-    };
-    "<leader>gb" = {
+    "<leader>gb" =
       # Inspect modified and untracked files in git_status picker
-      desc = "Picker git status";
-      icon = "󰊢 ";
-      action = openPicker "git_status";
-    };
-    "<leader>fd" = {
+      mkPickerMap "Picker git status" "󰊢 " (openPicker "git_status");
+    "<leader>fd" =
       # Browse diagnostics scoped to the current buffer
-      desc = "Buffer diagnostics";
-      icon = "󰒡 ";
-      action = openPicker "diagnostics_buffer";
-    };
-    "<leader>fs" = {
+      mkPickerMap "Buffer diagnostics" "󰒡 " (openPicker "diagnostics_buffer");
+    "<leader>fs" =
       # Jump to symbols inside the current buffer via LSP document_symbols
-      desc = "Document symbols";
-      icon = "󰠱 ";
-      action = openPicker "lsp_symbols";
-    };
+      mkPickerMap "Document symbols" "󰠱 " (openPicker "lsp_symbols");
   };
 }
