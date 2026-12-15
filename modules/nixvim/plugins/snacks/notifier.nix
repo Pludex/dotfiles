@@ -1,10 +1,14 @@
+{ config, ... }:
+let
+  noiceEnabled = config.plugins.noice.enable or false;
+in
 {
   plugins.snacks = {
     enable = true;
 
     settings = {
       notifier = {
-        enabled = true;
+        enabled = !noiceEnabled;
         timeout = 3000;
 
         width = {
@@ -80,9 +84,16 @@
     };
   };
 
-  # Route vim.notify directly to snacks.notifier since noice is disabled here
+  # Route vim.notify to snacks.notifier only when noice is not active
   extraConfigLua = ''
-    vim.notify = require("snacks").notifier.notify
+    if not (${if noiceEnabled then "true" else "false"}) then
+      vim.notify = function(...)
+        if package.loaded["noice"] then
+          return
+        end
+        return require("snacks").notifier.notify(...)
+      end
+    end
   '';
 
   maps.n = {
@@ -90,25 +101,23 @@
       # Dismiss all active notification popups
       desc = "Dismiss all notifications";
       icon = "󰎟 ";
-      action = {
-        __raw = ''
-          function()
-            require("snacks").notifier.hide()
-          end
-        '';
-      };
+      opts.silent = true;
+      action.__raw = ''
+        function()
+          require("snacks").notifier.hide()
+        end
+      '';
     };
     "<leader>nh" = {
       # Open the scrollable notification history view
       desc = "Notification history";
       icon = "󰋚 ";
-      action = {
-        __raw = ''
-          function()
-            require("snacks").notifier.show_history()
-          end
-        '';
-      };
+      opts.silent = true;
+      action.__raw = ''
+        function()
+          require("snacks").notifier.show_history()
+        end
+      '';
     };
   };
 
