@@ -24,6 +24,33 @@
     };
   };
 
+  autoCmd = [
+    {
+      # Bind <Esc> only inside a lazygit buffer so it exits LazyGit immediately
+      event = [
+        "TermOpen"
+        "FileType"
+        "BufEnter"
+      ];
+      callback.__raw = ''
+        function(args)
+          local buf = args.buf
+          if not vim.api.nvim_buf_is_valid(buf) then
+            return
+          end
+          local name = vim.api.nvim_buf_get_name(buf)
+          if vim.bo[buf].filetype == "lazygit" or name:match("lazygit") then
+            vim.keymap.set("t", "<Esc>", "<cmd>close<cr>", {
+              buffer = buf,
+              silent = true,
+              desc = "Exit LazyGit immediately",
+            })
+          end
+        end
+      '';
+    }
+  ];
+
   maps.n = {
     "<C-;>" = {
       desc = "LazyGit";
@@ -37,7 +64,7 @@
       action = "<CMD>LazyGit<CR>";
       opts.silent = true;
     };
-    "<leader>gf" = {
+    "<leader>gL" = {
       desc = "Current file history";
       icon = "󰋚 ";
       action = "<CMD>LazyGitFilterCurrentFile<CR>";
@@ -58,22 +85,6 @@
       icon = "󰅖 ";
       action = "q";
       opts.silent = true;
-    };
-    "<Esc>" = {
-      # Pass Esc directly to lazygit when inside a lazygit terminal buffer
-      desc = "Pass Esc to LazyGit";
-      action.__raw = ''
-        function()
-          if vim.bo.filetype == "lazygit" then
-            return "<Esc>"
-          end
-          return vim.api.nvim_replace_termcodes("<C-\\><C-n>", true, false, true)
-        end
-      '';
-      opts = {
-        expr = true;
-        silent = true;
-      };
     };
   };
 
