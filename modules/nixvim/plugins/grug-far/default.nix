@@ -57,6 +57,22 @@ let
       end
     '';
   };
+
+  mkGrugMap =
+    actionName: desc: icon: extra:
+    {
+      action = null;
+      inherit desc icon;
+      managedBy = [
+        "plugins"
+        "grug-far"
+        "settings"
+        "keymaps"
+        actionName
+        "n"
+      ];
+    }
+    // extra;
 in
 {
   plugins.grug-far = {
@@ -65,20 +81,6 @@ in
     lazyLoad.settings = {
       cmd = [
         "GrugFar"
-      ];
-
-      # Declare lazy trigger keys for lz-n metadata
-      keys = [
-        {
-          __unkeyed-1 = "<leader>sr";
-          mode = "n";
-          desc = "Search and replace in repo";
-        }
-        {
-          __unkeyed-1 = "<leader>sb";
-          mode = "n";
-          desc = "Search and replace in buffer";
-        }
       ];
     };
 
@@ -154,19 +156,19 @@ in
           n = "<localleader>f";
         };
         openLocation = {
-          n = "<enter>";
+          n = "<CR>";
         };
         openNextLocation = {
-          n = "<down>";
+          n = "<Down>";
         };
         openPrevLocation = {
-          n = "<up>";
+          n = "<Up>";
         };
         gotoLocation = {
           n = "<localleader>g";
         };
         pickHistoryEntry = {
-          n = "<enter>";
+          n = "<CR>";
         };
         abort = {
           n = "<localleader>b";
@@ -198,12 +200,33 @@ in
       desc = "Search and replace in repo";
       icon = " ";
       action = openFloat "{}";
+      opts.silent = true;
     };
     "<leader>sb" = {
       desc = "Search and replace in buffer";
       icon = "󰈙 ";
       action = openFloat ''{ paths = vim.fn.expand("%") }'';
+      opts.silent = true;
     };
+
+    "<localleader>r" = mkGrugMap "replace" "Replace all matches" "󰛔 " { };
+    "<localleader>q" = mkGrugMap "qflist" "Send results to quickfix" "󰁨 " { };
+    "<localleader>s" = mkGrugMap "syncLocations" "Sync all locations" "󰓦 " { };
+    "<localleader>l" = mkGrugMap "syncLine" "Sync current line" "󰓦 " { };
+    "q" = mkGrugMap "close" "Close grug-far window" "󰅖 " { hidden = true; };
+    "<localleader>h" = mkGrugMap "historyOpen" "Open search history" "󰋚 " { };
+    "<localleader>a" = mkGrugMap "historyAdd" "Add entry to history" "󰐕 " { };
+    "<localleader>f" = mkGrugMap "refresh" "Refresh search results" "󰑓 " { };
+    "<Down>" = mkGrugMap "openNextLocation" "Open next location" "󰒭 " { hidden = true; };
+    "<Up>" = mkGrugMap "openPrevLocation" "Open previous location" "󰒮 " { hidden = true; };
+    "<localleader>g" = mkGrugMap "gotoLocation" "Go to location" "󰉍 " { };
+    "<localleader>b" = mkGrugMap "abort" "Abort running operation" "󰜺 " { };
+    "g?" = mkGrugMap "help" "Show grug-far help" "󰋖 " { };
+    "<localleader>p" = mkGrugMap "toggleShowCommand" "Toggle ripgrep command preview" "󰈈 " { };
+    "<localleader>e" = mkGrugMap "swapEngine" "Swap search engine" "󰓡 " { };
+    "<localleader>n" = mkGrugMap "applyNext" "Apply and jump to next" "󰒭 " { };
+    "<localleader>N" = mkGrugMap "applyPrev" "Apply and jump to previous" "󰒮 " { };
+    "<localleader>i" = mkGrugMap "previewLocation" "Preview location" "󰍉 " { };
   };
 
   highlight = {
