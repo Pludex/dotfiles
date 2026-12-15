@@ -8,6 +8,7 @@
       })
 
       ./diagnostic.nix
+      ./groups-map.nix
       ./keymaps.nix
       ./options.nix
       ./modules/maps.nix
