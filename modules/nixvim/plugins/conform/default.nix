@@ -21,14 +21,11 @@ in
     };
   };
 
-  maps.n = {
-    "<leader>q" = {
-      desc = "Format and write";
-      icon = "󰉼 ";
-      action = {
-        __raw = writeFormat;
-      };
-    };
+  maps.n."<leader>W" = {
+    desc = "Format and write";
+    icon = "󰉼 ";
+    action.__raw = writeFormat;
+    opts.silent = true;
   };
 
   userCommands = {

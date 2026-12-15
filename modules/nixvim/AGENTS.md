@@ -99,6 +99,7 @@ Keys used very often live directly under `<leader>` as a single key and are neve
 | `<leader>E` | Yazi (cwd)                                              |
 | `<leader>d` | Delete without copying to clipboard (normal and visual) |
 | `<leader>/` | Toggle comment (managed by mini.comment)                |
+| `<leader>W` | Format and write (conform)                              |
 
 Rules:
 
