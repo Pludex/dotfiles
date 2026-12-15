@@ -1,3 +1,19 @@
+let
+  mkLspMap =
+    subTable: key: desc: icon: extra:
+    {
+      action = null;
+      inherit desc icon;
+      managedBy = [
+        "plugins"
+        "lsp"
+        "keymaps"
+        subTable
+        key
+      ];
+    }
+    // extra;
+in
 {
   plugins.lsp = {
     enable = true;
@@ -68,152 +84,19 @@
   };
 
   maps.n = {
-    "gd" = {
-      desc = "Goto definition";
-      icon = "󰆦 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "gd"
-      ];
-    };
-    "gD" = {
-      desc = "Goto declaration";
-      icon = "󰆦 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "gD"
-      ];
-    };
-    "gi" = {
-      desc = "Goto implementation";
-      icon = "󰡱 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "gi"
-      ];
-    };
-    "gy" = {
-      # Tracked alongside native motions so type-definition lookup stays registered
-      desc = "Goto type definition";
-      icon = "󰜁 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "gy"
-      ];
-    };
-    "gr" = {
-      desc = "Goto references";
-      icon = "󰈇 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "gr"
-      ];
-    };
-    "K" = {
-      desc = "Hover documentation";
-      icon = "󰋖 ";
-      hidden = true;
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "K"
-      ];
-    };
-    "<F2>" = {
-      desc = "Rename symbol";
-      icon = "󰑕 ";
-      hidden = true;
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "<F2>"
-      ];
-    };
-    "<leader>cr" = {
-      desc = "Rename symbol";
-      icon = "󰑕 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "<leader>cr"
-      ];
-    };
-    "<F4>" = {
-      desc = "Code action";
-      icon = "󰌵 ";
-      hidden = true;
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "<F4>"
-      ];
-    };
-    "<leader>ca" = {
-      desc = "Code action";
-      icon = "󰌵 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "lspBuf"
-        "<leader>ca"
-      ];
-    };
-    "[d" = {
-      desc = "Prev diagnostic";
-      icon = "󰒮 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "diagnostic"
-        "[d"
-      ];
-    };
-    "]d" = {
-      desc = "Next diagnostic";
-      icon = "󰒭 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "diagnostic"
-        "]d"
-      ];
-    };
-    "gl" = {
-      desc = "Line diagnostics";
-      icon = "󰍉 ";
-      managedBy = [
-        "plugins"
-        "lsp"
-        "keymaps"
-        "diagnostic"
-        "gl"
-      ];
-    };
+    "gd" = mkLspMap "lspBuf" "gd" "Goto definition" "󰆦 " { };
+    "gD" = mkLspMap "lspBuf" "gD" "Goto declaration" "󰆦 " { };
+    "gi" = mkLspMap "lspBuf" "gi" "Goto implementation" "󰡱 " { };
+    # Tracked alongside native motions so type-definition lookup stays registered
+    "gy" = mkLspMap "lspBuf" "gy" "Goto type definition" "󰜁 " { };
+    "gr" = mkLspMap "lspBuf" "gr" "Goto references" "󰈇 " { };
+    "K" = mkLspMap "lspBuf" "K" "Hover documentation" "󰋖 " { hidden = true; };
+    "<F2>" = mkLspMap "lspBuf" "<F2>" "Rename symbol" "󰑕 " { hidden = true; };
+    "<leader>cr" = mkLspMap "lspBuf" "<leader>cr" "Rename symbol" "󰑕 " { };
+    "<F4>" = mkLspMap "lspBuf" "<F4>" "Code action" "󰌵 " { hidden = true; };
+    "<leader>ca" = mkLspMap "lspBuf" "<leader>ca" "Code action" "󰌵 " { };
+    "[d" = mkLspMap "diagnostic" "[d" "Prev diagnostic" "󰒮 " { };
+    "]d" = mkLspMap "diagnostic" "]d" "Next diagnostic" "󰒭 " { };
+    "gl" = mkLspMap "diagnostic" "gl" "Line diagnostics" "󰍉 " { };
   };
 }
