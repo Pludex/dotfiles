@@ -66,13 +66,13 @@
 
   maps.n = {
     "<leader>uc" = {
-      desc = "Toggle Colorizer";
+      desc = "Toggle colorizer";
       icon = " ";
       action = "<CMD>ColorizerToggle<CR>";
       opts.silent = true;
     };
     "<leader>uC" = {
-      desc = "Reload Colorizer";
+      desc = "Reload colorizer";
       icon = "󰑓 ";
       action = "<CMD>ColorizerReloadAllBuffers<CR>";
       opts.silent = true;
