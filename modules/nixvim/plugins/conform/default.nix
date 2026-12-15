@@ -21,7 +21,7 @@ in
     };
   };
 
-  maps.n."<leader>W" = {
+  maps.n."<leader>w" = {
     desc = "Format and write";
     icon = "󰉼 ";
     action.__raw = writeFormat;

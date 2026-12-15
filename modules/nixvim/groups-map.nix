@@ -56,11 +56,6 @@
         desc = "Direnv";
         icon = "󰌪 ";
       };
-      "<leader>w" = {
-        action = null;
-        desc = "Windows";
-        icon = " ";
-      };
       "<leader>x" = {
         action = null;
         desc = "Diagnostics / Trouble";
