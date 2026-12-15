@@ -70,41 +70,46 @@
 
   maps.n = {
     "]h" = {
-      # Jump to the next modified hunk in the current buffer
       desc = "Next Git hunk";
       icon = "󰒭 ";
       action = "<CMD>Gitsigns next_hunk<CR>";
+      opts.silent = true;
     };
     "[h" = {
-      # Jump to the previous modified hunk in the current buffer
-      desc = "Prev Git hunk";
+      desc = "Previous Git hunk";
       icon = "󰒮 ";
       action = "<CMD>Gitsigns prev_hunk<CR>";
+      opts.silent = true;
     };
-    "<leader>gp" = {
+    "<leader>ghp" = {
       desc = "Preview hunk inline";
       icon = " ";
       action = "<CMD>Gitsigns preview_hunk_inline<CR>";
+      opts.silent = true;
     };
-    "<leader>gr" = {
+    "<leader>ghr" = {
       desc = "Reset hunk";
       icon = " ";
       action = "<CMD>Gitsigns reset_hunk<CR>";
+      opts.silent = true;
     };
-    "<leader>gs" = {
+    "<leader>ghs" = {
       desc = "Stage hunk";
       icon = " ";
       action = "<CMD>Gitsigns stage_hunk<CR>";
+      opts.silent = true;
     };
     "<leader>gb" = {
       desc = "Blame line popup";
       icon = " ";
       action = "<CMD>Gitsigns blame_line<CR>";
+      opts.silent = true;
     };
-    "<leader>gd" = {
+    "<leader>gdd" = {
       desc = "Diff this file";
       icon = " ";
       action = "<CMD>Gitsigns diffthis<CR>";
+      opts.silent = true;
     };
   };
 
