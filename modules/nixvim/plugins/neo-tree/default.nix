@@ -1,5 +1,21 @@
 let
   sidebarWidth = 50;
+
+  mkNeoTreeMap =
+    key: desc: icon: extra:
+    {
+      action = null;
+      inherit desc icon;
+      managedBy = [
+        "plugins"
+        "neo-tree"
+        "settings"
+        "window"
+        "mappings"
+        key
+      ];
+    }
+    // extra;
 in
 {
   plugins.neo-tree = {
@@ -248,7 +264,17 @@ in
       desc = "Toggle Neo-tree";
       icon = "󰙅 ";
       action = "<CMD>Neotree toggle<CR>";
+      opts.silent = true;
     };
+
+    "l" = mkNeoTreeMap "l" "Open node or file" "󰝰 " { hidden = true; };
+    "h" = mkNeoTreeMap "h" "Close parent node" "󰉋 " { hidden = true; };
+    "q" = mkNeoTreeMap "q" "Close Neo-tree window" "󰅖 " { hidden = true; };
+    "P" = mkNeoTreeMap "P" "Toggle floating preview" "󰍉 " { hidden = true; };
+    "<C-h>" = mkNeoTreeMap "<C-h>" "Open in left vertical split" "󰝰 " { hidden = true; };
+    "<C-l>" = mkNeoTreeMap "<C-l>" "Open in right vertical split" "󰝰 " { hidden = true; };
+    "<C-j>" = mkNeoTreeMap "<C-j>" "Open in horizontal split" "󰝰 " { hidden = true; };
+    "<C-k>" = mkNeoTreeMap "<C-k>" "Open in horizontal split" "󰝰 " { hidden = true; };
   };
 
   autoCmd = [
