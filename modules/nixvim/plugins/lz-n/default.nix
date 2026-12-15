@@ -13,11 +13,12 @@
   };
 
   maps.n = {
-    "<leader>pl" = {
+    "<leader>ul" = {
       # Open the lz-n status buffer to inspect loaded and pending lazy plugins
       desc = "Inspect lz-n lazy-loaded plugins";
       icon = "󱐋 ";
       action = "<CMD>LzN<CR>";
+      opts.silent = true;
     };
   };
 }
