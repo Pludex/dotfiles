@@ -11,20 +11,6 @@ let
     "8"
   ];
 
-  winNums = [
-    "1"
-    "2"
-    "3"
-    "4"
-  ];
-
-  winIcons = {
-    "1" = "󰎤 ";
-    "2" = "󰎧 ";
-    "3" = "󰎪 ";
-    "4" = "󰎭 ";
-  };
-
   mapk =
     action: desc: extra:
     {
@@ -61,15 +47,6 @@ let
       value = mapk "<CMD>tabnext ${toString i}<CR>" "Go to tab ${toString i}" { };
     }) tabKeys
   );
-
-  winMaps = lib.listToAttrs (
-    map (n: {
-      name = "<leader>w${n}";
-      value = mapk "<cmd>${n}wincmd w<CR>" "Focus window ${n}" {
-        icon = winIcons.${n};
-      };
-    }) winNums
-  );
 in
 {
   maps = {
@@ -100,21 +77,7 @@ in
       "<A-s>" = mapk "<CMD>bdelete<CR>" "Close current buffer/tab" { };
       "<A-a>" = mapk "<CMD>tabnew<CR>" "New tab" { };
 
-      # Windows group & actions
-      "<leader>w" = {
-        action = null;
-        desc = "Windows";
-        icon = " ";
-      };
-      "<leader>w\\" =
-        mapk ''<cmd>vsplit<CR><cmd>lua Snacks.picker({ source = "files" })<CR>''
-          "Vertical split & find file"
-          { icon = " "; };
-      "<leader>w_" =
-        mapk ''<cmd>split<CR><cmd>lua Snacks.picker({ source = "files" })<CR>''
-          "Horizontal split & find file"
-          { icon = " "; };
-
+      # Window navigation, placement, and resizing
       "<A-h>" = mapk "<cmd>wincmd h<CR>" "Focus window left" { };
       "<A-j>" = mapk "<cmd>wincmd j<CR>" "Focus window down" { };
       "<A-k>" = mapk "<cmd>wincmd k<CR>" "Focus window up" { };
@@ -130,8 +93,7 @@ in
       "<C-A-j>" = mapr (resize "j" "resize") "Resize window down" { };
       "<C-A-k>" = mapr (resize "k" "resize") "Resize window up" { };
     }
-    // tabMaps
-    // winMaps;
+    // tabMaps;
 
     v = {
       "<C-c>" = mapk ''"+y'' "Copy selection to system clipboard" { };
