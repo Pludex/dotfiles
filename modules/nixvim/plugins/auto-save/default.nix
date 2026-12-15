@@ -1,10 +1,7 @@
-{ lib, ... }:
 let
   toggleMap = desc: icon: action: {
     inherit action desc icon;
-    opts = {
-      silent = true;
-    };
+    opts.silent = true;
   };
 in
 {
@@ -29,12 +26,5 @@ in
     };
   };
 
-  maps.n = {
-    "<leader>u" = {
-      action = null;
-      desc = "UI / Toggles";
-      icon = "󰔡 ";
-    };
-    "<leader>us" = toggleMap "Toggle auto-save" "󰆓 " "<cmd>ASToggle<CR>";
-  };
+  maps.n."<leader>us" = toggleMap "Toggle auto-save" "󰆓 " "<CMD>ASToggle<CR>";
 }
