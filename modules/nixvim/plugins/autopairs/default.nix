@@ -59,4 +59,17 @@
       };
     };
   };
+
+  maps.i."<M-e>" = {
+    action = null;
+    desc = "Fast wrap pair";
+    icon = "󰅪 ";
+    managedBy = [
+      "plugins"
+      "nvim-autopairs"
+      "settings"
+      "fast_wrap"
+      "map"
+    ];
+  };
 }
