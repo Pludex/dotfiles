@@ -141,7 +141,7 @@ in
       border_size = 5;
       gaps_in = 5;
       gaps_out = {
-        top = 3;
+        top = 7;
         right = 10;
         bottom = 10;
         left = 10;
