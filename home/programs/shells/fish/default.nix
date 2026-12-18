@@ -28,16 +28,50 @@
       }
     ];
 
+    shellInit = ''
+      set -g fish_cursor_default block
+      set -g fish_cursor_insert line blink
+      set -g fish_cursor_replace_one underscore
+      set -g fish_cursor_visual block
+
+      set -g fish_color_autosuggestion brblack
+      set -g fish_color_command cyan --bold
+      set -g fish_color_param magenta
+      set -g fish_color_error red --bold
+      set -g fish_color_quote yellow
+      set -g fish_color_operator green
+      set -g fish_color_valid_path --underline
+
+      set -g fzf_preview_dir_cmd eza --all --color=always --icons --group-directories-first
+      set -g __done_min_cmd_duration 3000
+    '';
+
     shellInitLast = ''
       set fish_greeting ""
     '';
 
     functions = {
       clear = "command clear -x $argv";
+
       clear_push = ''
-        printf '\e[2J'
+        printf '\e[3J\e[2J\e[H'
         commandline -f repaint
       '';
+
+      flash_exec = ''
+        printf '\e[?5h'
+        sleep 0.04
+        printf '\e[?5l'
+        commandline -f execute
+      '';
+
+      take = ''
+        mkdir -p $argv[1] && cd $argv[1]
+        printf '\e[38;5;14m▸ %s\e[0m\n' (pwd)
+      '';
+
+      # Keep cursor shape consistent across subshells and Starship prompts
+      fish_mode_prompt = "";
     };
   };
 
@@ -49,6 +83,7 @@
       bind alt-q _fzf_search_directory
 
       bind ctrl-l clear_push
+      bind alt-enter flash_exec
 
       bind alt-e undo
       bind alt-r redo
