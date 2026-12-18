@@ -121,6 +121,13 @@ in
             argument = base.abs.workspaces;
             type = "L+";
           };
+
+          "${base.abs.home}/workspaces" = {
+            user = base.username;
+            group = "coding";
+            argument = base.abs.workspaces;
+            type = "L+";
+          };
         };
 
         users = {
