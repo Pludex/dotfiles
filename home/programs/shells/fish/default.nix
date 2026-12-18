@@ -77,16 +77,25 @@
 
   xdg.configFile."fish/functions/fish_user_key_bindings.fish".text = ''
     function fish_user_key_bindings
-      bind ctrl-space _atuin_bind_up
-      bind alt-a complete-and-search
+      # Completion & autosuggestion
       bind tab accept-autosuggestion
+      bind alt-a complete-and-search
+      bind alt-c complete
+
+      # History & fuzzy search (atuin / fzf-fish)
+      bind ctrl-space _atuin_bind_up
       bind alt-q _fzf_search_directory
+      bind alt-g _fzf_search_git_status
+      bind alt-p _fzf_search_processes
 
-      bind ctrl-l clear_push
-      bind alt-enter flash_exec
-
+      # Editing
       bind alt-e undo
       bind alt-r redo
+      bind ctrl-backspace backward-kill-word
+
+      # Screen & execution
+      bind ctrl-l clear_push
+      bind alt-enter flash_exec
     end
   '';
 
