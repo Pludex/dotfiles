@@ -16,6 +16,7 @@
         ];
 
         programs = [
+          "powershell"
           "aria2"
           "fastfetch"
           "nushell"

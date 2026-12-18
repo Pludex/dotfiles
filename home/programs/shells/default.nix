@@ -81,5 +81,6 @@
     fish = ./fish;
     zsh = ./zsh;
     nushell = ./nushell;
+    powershell = ./powershell;
   };
 }
