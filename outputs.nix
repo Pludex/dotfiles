@@ -93,6 +93,7 @@
         prettier.enable = true;
         shfmt.enable = true;
         statix.enable = true;
+        stylua.enable = true;
       };
       settings.global.excludes = [
         "**/*.enc.json"
