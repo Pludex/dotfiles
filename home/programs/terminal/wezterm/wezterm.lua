@@ -1,39 +1,24 @@
---{{ user config
-local wezterm = require('wezterm') ---@type Wezterm
-local config = wezterm.config_builder()
+local Config = require('config')
 
-local act = wezterm.action
+-- require('utils.backdrops')
+-- :set_images_dir(require('wezterm').home_dir .. '/Pictures/Wallpapers/')
+-- :scan_images_dir()
+-- :random()
 
-config.keys = {
-  {
-    key = "a",
-    mods = "ALT|SHIFT",
-    action = act.SpawnTab 'CurrentPaneDomain'
-  },
+require('events.left-status').setup()
+require('events.right-status').setup({ date_format = '%a %H:%M:%S' })
+require('events.tab-title').setup({
+   hide_active_tab_unseen = true,
+   unseen_icon = 'numbered_box',
+   show_progress = true,
+})
+require('events.new-tab-button').setup()
+require('events.gui-startup').setup()
 
-  {
-    key = "s",
-    mods = "ALT|SHIFT",
-    action = act.CloseCurrentTab { confirm = true, }
-  }
-}
-
-config.tab_bar_at_bottom = true
-config.use_fancy_tab_bar = false
-
-config.front_end = "WebGpu";
-config.window_decorations = "RESIZE";
-
-config.hide_tab_bar_if_only_one_tab = true;
-config.use_fancy_tab_bar = false;
-
-for i = 1, 9 do
-  table.insert(config.keys, {
-    key = tostring(i),
-    mods = "ALT",
-    action = act.ActivateTab(i - 1),
-  })
-end
-
-return config
---}}
+return Config:init()
+   :append(require('config.appearance'))
+   :append(require('config.bindings'))
+   :append(require('config.domains'))
+   :append(require('config.fonts'))
+   :append(require('config.general'))
+   :append(require('config.launch')).options
