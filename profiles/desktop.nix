@@ -4,7 +4,6 @@
     modules = {
       home = {
         apps = [
-          "bitwarden"
           "discord"
           "obsidian"
           "sklauncher"
