@@ -5,7 +5,7 @@
     enableTransience = true;
 
     settings = {
-      add_newline = true;
+      add_newline = false;
 
       format = lib.concatStrings [
         "$directory"
