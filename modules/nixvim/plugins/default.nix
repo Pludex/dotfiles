@@ -53,6 +53,7 @@ in
       treesitter = ./treesitter;
       treesitter-context = ./treesitter-context;
       trouble = ./trouble;
+      ts-autotag = ./ts-autotag;
       yazi = ./yazi;
     };
   };
@@ -217,6 +218,10 @@ in
     treesitter = {
       treesitter = plugin "treesitter";
     };
+
+    autotag = {
+      ts-autotag = plugin "ts-autotag";
+    };
   };
 
   defaults.tools.nixvim = {
@@ -256,5 +261,6 @@ in
     formatter = "conform";
     schema-store = "schemastore";
     treesitter = "treesitter";
+    autotag = "ts-autotag";
   };
 }
