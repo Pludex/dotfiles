@@ -113,6 +113,12 @@ in
         pkgs.myPkgs.ctdozlite
       ];
     };
+
+    freeoffice = { pkgs, ... }: {
+      home.packages = [
+        pkgs.freeoffice
+      ];
+    };
   };
 
   perSystem = { pkgs, ... }: {

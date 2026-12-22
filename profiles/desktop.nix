@@ -13,6 +13,7 @@
           "wps"
           "stream-tube-desktop"
           "ctdozlite"
+          "freeoffice"
           # "zalo"
         ];
 
