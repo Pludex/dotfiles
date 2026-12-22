@@ -107,6 +107,12 @@ in
         pkgs.myPkgs.stream-tube-desktop
       ];
     };
+
+    ctdozlite = { pkgs, ... }: {
+      home.packages = [
+        pkgs.myPkgs.ctdozlite
+      ];
+    };
   };
 
   perSystem = { pkgs, ... }: {

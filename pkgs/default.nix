@@ -6,6 +6,7 @@
     brightness-control = ./brightness-control;
     claude-desktop = ./claude-desktop;
     clipboard = ./clipboard;
+    ctdozlite = ./ctdozlite;
     lobehub = ./lobehub;
     msbuild-ls = ./msbuild-ls;
     patchy-cnb = ./patchy-cnb;

@@ -12,6 +12,7 @@
           "vivaldi"
           "wps"
           "stream-tube-desktop"
+          "ctdozlite"
           # "zalo"
         ];
 
