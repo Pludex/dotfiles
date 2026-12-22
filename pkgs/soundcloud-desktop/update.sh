@@ -1,10 +1,13 @@
+#!/usr/bin/env bash
 set -euo pipefail
 
 REPO_ROOT="${REPO_ROOT:-$PWD}"
 cd "${PKG_DIR:?PKG_DIR is not set}"
 
 repo="zxcloli666/SoundCloud-Desktop"
-version=$(curl -sfL "https://github.com/$repo/releases/latest/download/latest.json" | jq -r '.version // empty')
+latest_json=$(curl -sfL "https://github.com/$repo/releases/latest/download/latest.json")
+
+version=$(printf '%s\n' "$latest_json" | jq -r '.version // empty')
 version="${version#v}"
 : "${version:?Could not determine latest version}"
 
@@ -16,9 +19,11 @@ fi
 trap 'rm -f sources.json.tmp' EXIT
 
 prefetch() {
-        local arch="$1"
-        local url="https://github.com/$repo/releases/download/$version/soundcloud-desktop_${version}_${arch}.AppImage"
-        local raw hash
+        local platform="$1"
+        local url raw hash
+
+        url=$(printf '%s\n' "$latest_json" | jq -r --arg p "$platform" '.platforms[$p].url // empty')
+        : "${url:?Missing url for platform $platform}"
 
         raw=$(nix store prefetch-file --json "$url")
         hash=$(printf '%s\n' "$raw" | jq -r '.hash // empty')
@@ -31,8 +36,8 @@ prefetch() {
         jq -n --arg url "$url" --arg hash "$hash" '{url: $url, hash: $hash}'
 }
 
-x86=$(prefetch amd64)
-arm=$(prefetch aarch64)
+x86=$(prefetch "linux-x86_64")
+arm=$(prefetch "linux-aarch64")
 
 jq -n \
         --arg version "$version" \
