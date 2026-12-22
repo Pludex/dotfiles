@@ -4,6 +4,7 @@
   lib,
   base,
   meta,
+  pkgs,
   ...
 }:
 let
@@ -97,6 +98,11 @@ in
         runAsService = true;
         config = recursiveUpdate upstreamConfig (settings // optionalAttrs themed { theme = "stylix"; });
       };
+
+      home.activation.restartElephant = lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
+        export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
+        run ${pkgs.systemd}/bin/systemctl --user try-restart elephant.service || true
+      '';
     }
 
     (mkIf themed {
