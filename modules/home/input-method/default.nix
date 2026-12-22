@@ -26,6 +26,7 @@
     xdg.configFile."fcitx5/conf/clipboard.conf".source = ./fcitx5/conf/clipboard.conf;
     xdg.configFile."fcitx5/conf/notifications.conf".source = ./fcitx5/conf/notifications.conf;
     xdg.configFile."fcitx5/conf/keyboard.conf".source = ./fcitx5/conf/keyboard.conf;
+    xdg.configFile."fcitx5/conf/lotus.conf".source = ./fcitx5/conf/lotus.conf;
     xdg.configFile."fcitx5/conf/quickphrase.conf".source = ./fcitx5/conf/quickphrase.conf;
     xdg.configFile."fcitx5/conf/unicode.conf".source = ./fcitx5/conf/unicode.conf;
 
