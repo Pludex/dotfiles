@@ -10,7 +10,6 @@
           "soundcloud"
           "spotify"
           "vivaldi"
-          "wps"
           "stream-tube-desktop"
           "ctdozlite"
           "freeoffice"
