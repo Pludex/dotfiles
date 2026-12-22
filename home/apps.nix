@@ -101,6 +101,12 @@ in
         package = zaloPkg pkgs inputs;
       };
     };
+
+    stream-tube-desktop = { pkgs, ... }: {
+      home.packages = [
+        pkgs.myPkgs.stream-tube-desktop
+      ];
+    };
   };
 
   perSystem = { pkgs, ... }: {

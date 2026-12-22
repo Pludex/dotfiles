@@ -18,6 +18,7 @@
     warp = ./warp;
     wps = ./wps;
     soundcloud-desktop = ./soundcloud-desktop;
+    stream-tube-desktop = ./stream-tube-desktop;
     nix = ./nix;
     icons = ./icons;
     openleetcode = ./openleetcode;

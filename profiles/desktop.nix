@@ -11,6 +11,7 @@
           "spotify"
           "vivaldi"
           "wps"
+          "stream-tube-desktop"
           # "zalo"
         ];
 
