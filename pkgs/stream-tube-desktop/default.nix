@@ -17,7 +17,11 @@ pkgs: {
         hash = source.sha256;
       };
 
-      contents = appimageTools.extract { inherit pname version src; };
+      # Drop the bundled libva so the system one can load current VA-API drivers
+      contents = appimageTools.extract {
+        inherit pname version src;
+        postExtract = "rm $out/usr/lib/libva*.so*";
+      };
 
       desktopItem = makeDesktopItem {
         name = pname;
@@ -26,24 +30,24 @@ pkgs: {
         comment = "Watch YouTube without ads";
         exec = "streamtube %U";
         icon = pname;
+        startupWMClass = pname;
         categories = [
           "AudioVideo"
           "Video"
           "Network"
         ];
+        mimeTypes = [ "x-scheme-handler/streamtube" ];
       };
     in
-    appimageTools.wrapType2 {
-      inherit pname version src;
+    appimageTools.wrapAppImage {
+      inherit pname version;
+      src = contents;
 
       extraPkgs =
         pkgs: with pkgs; [
           deno
-          ffmpeg
+          ffmpeg-headless
           libva
-          libxkbcommon
-          vulkan-loader
-          wayland
           yt-dlp
         ];
 
