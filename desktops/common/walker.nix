@@ -99,9 +99,34 @@ in
         config = recursiveUpdate upstreamConfig (settings // optionalAttrs themed { theme = "stylix"; });
       };
 
-      home.activation.restartElephant = lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
-        export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
-        run ${pkgs.systemd}/bin/systemctl --user try-restart elephant.service || true
+      home.activation.restartElephant = lib.hm.dag.entryAfter [ "installPackages" "reloadSystemd" ] ''
+        stateFile="${config.xdg.stateHome}/elephant/desktop-entries.hash"
+
+        newHash=$(
+          {
+            ${pkgs.findutils}/bin/find -L \
+              "${config.xdg.configHome}/elephant" \
+              "${config.xdg.dataHome}/applications" \
+              "${config.home.profileDirectory}/share/applications" \
+              /run/current-system/sw/share/applications \
+              -type f \( -name '*.desktop' -o -name '*.toml' \) \
+              -exec ${pkgs.coreutils}/bin/sha256sum {} + 2>/dev/null || true
+          } | ${pkgs.coreutils}/bin/sort | ${pkgs.coreutils}/bin/sha256sum
+        )
+
+        if [[ ! -f "$stateFile" || "$(< "$stateFile")" != "$newHash" ]]; then
+          export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
+          run ${pkgs.systemd}/bin/systemctl --user try-restart elephant.service || true
+
+          if [[ ! -v DRY_RUN ]]; then
+            ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$stateFile")"
+            echo "$newHash" > "$stateFile"
+          fi
+        fi
+      '';
+
+      xdg.configFile."elephant/elephant.toml".text = ''
+        launch_prefix = "systemd-run --user --slice=app.slice --"
       '';
     }
 
