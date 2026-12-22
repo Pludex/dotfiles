@@ -4,25 +4,40 @@ REPO_ROOT="${REPO_ROOT:-$PWD}"
 cd "${PKG_DIR:?PKG_DIR is not set}"
 
 repo="zxcloli666/SoundCloud-Desktop"
-version=$(curl -sfL "https://github.com/$repo/releases/latest/download/latest.json" | jq -r '.version')
+version=$(curl -sfL "https://github.com/$repo/releases/latest/download/latest.json" | jq -r '.version // empty')
 version="${version#v}"
+: "${version:?Could not determine latest version}"
 
-if [ -f sources.json ] && [ "$(jq -r '.version' sources.json)" = "$version" ] && [ "${1:-}" != "--force" ]; then
+if [ -f sources.json ] && [ "$(jq -r '.version // empty' sources.json)" = "$version" ] && [ "${1:-}" != "--force" ]; then
         echo "Already at $version"
         exit 0
 fi
 
+trap 'rm -f sources.json.tmp' EXIT
+
 prefetch() {
-        local url="https://github.com/$repo/releases/download/$version/soundcloud-desktop_${version}_$1.AppImage"
-        local hash
-        hash=$(nix store prefetch-file --json "$url" | jq -r '.hash')
+        local arch="$1"
+        local url="https://github.com/$repo/releases/download/$version/soundcloud-desktop_${version}_${arch}.AppImage"
+        local raw hash
+
+        raw=$(nix store prefetch-file --json "$url")
+        hash=$(printf '%s\n' "$raw" | jq -r '.hash // empty')
+
+        if [ -z "$hash" ] || [ "$hash" = "null" ]; then
+                echo "Error: failed to get valid hash for $url" >&2
+                return 1
+        fi
+
         jq -n --arg url "$url" --arg hash "$hash" '{url: $url, hash: $hash}'
 }
 
+x86=$(prefetch amd64)
+arm=$(prefetch aarch64)
+
 jq -n \
         --arg version "$version" \
-        --argjson x86 "$(prefetch amd64)" \
-        --argjson arm "$(prefetch aarch64)" \
+        --argjson x86 "$x86" \
+        --argjson arm "$arm" \
         '{version: $version, "x86_64-linux": $x86, "aarch64-linux": $arm}' >sources.json.tmp
 
 mv sources.json.tmp sources.json
