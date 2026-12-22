@@ -37,5 +37,34 @@
       SDL_IM_MODULE = lib.mkForce "fcitx";
       GLFW_IM_MODULE = lib.mkForce "fcitx";
     };
+
+    wayland.windowManager.hyprland.settings = {
+      env = [
+        {
+          _args = [
+            "XMODIFIERS"
+            "@im=fcitx"
+          ];
+        }
+        {
+          _args = [
+            "GTK_IM_MODULE"
+            "fcitx"
+          ];
+        }
+        {
+          _args = [
+            "QT_IM_MODULE"
+            "fcitx"
+          ];
+        }
+        {
+          _args = [
+            "SDL_IM_MODULE"
+            "fcitx"
+          ];
+        }
+      ];
+    };
   };
 }
