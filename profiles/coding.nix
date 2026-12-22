@@ -5,9 +5,7 @@
         # "bazel"
         "c-cpp"
         "cmake"
-        "cs"
         "css"
-        "fs"
         "html"
         "java"
         "json"
@@ -15,7 +13,6 @@
         "lua"
         "md"
         "mdx"
-        "msbuild"
         "nix"
         "nushell"
         "python"
@@ -24,6 +21,7 @@
         "ts-js"
         "xml"
         "yml-yaml"
+        "dotnet"
       ];
     };
 

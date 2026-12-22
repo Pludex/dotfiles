@@ -2,9 +2,8 @@
   profiles.leetcode.modules = {
     nixvim = {
       languages = [
-        "cs"
+        "dotnet"
         "c-cpp"
-        "msbuild"
         "nix"
         "yml-yaml"
         "json"
