@@ -123,6 +123,12 @@ in
         pkgs.freeoffice
       ];
     };
+
+    hyperbox = { pkgs, ... }: {
+      home.packages = [
+        pkgs.myPkgs.hyperbox
+      ];
+    };
   };
 
   perSystem = { pkgs, ... }: {

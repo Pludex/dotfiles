@@ -13,6 +13,7 @@
           "ctdozlite"
           "freeoffice"
           "discord-phoenix"
+          "hyperbox"
           # "zalo"
         ];
 

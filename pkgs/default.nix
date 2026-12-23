@@ -8,6 +8,7 @@
     clipboard = ./clipboard;
     ctdozlite = ./ctdozlite;
     discord-phoenix = ./discord-phoenix;
+    hyperbox = ./hyperbox;
     lobehub = ./lobehub;
     msbuild-ls = ./msbuild-ls;
     patchy-cnb = ./patchy-cnb;
