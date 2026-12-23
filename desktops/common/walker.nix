@@ -33,25 +33,37 @@ let
     force_keyboard_focus = true;
     selection_wrap = true;
     show_initial_entries = true;
-    placeholder = "Search apps · ${prefixes.calc} calc · ${prefixes.clipboard} clipboard · ${prefixes.runner} run · ${prefixes.windows} windows · ${prefixes.symbols} symbols";
+    placeholder = "Apps · ${prefixes.calc} calc · ${prefixes.clipboard} clip · ${prefixes.runner} run · ${prefixes.windows} win · ${prefixes.symbols} sym";
     as_window = false;
     terminal = "${lib.getExe base.tools.term}";
     providers = {
       max_results = 10;
       default = [
         "desktopapplications"
-        "calc"
-        "runner"
-        "clipboard"
-        "windows"
-        "symbols"
+      ];
+      prefixes = [
+        {
+          prefix = prefixes.calc;
+          provider = "calc";
+        }
+        {
+          prefix = prefixes.clipboard;
+          provider = "clipboard";
+        }
+        {
+          prefix = prefixes.runner;
+          provider = "runner";
+        }
+        {
+          prefix = prefixes.windows;
+          provider = "windows";
+        }
+        {
+          prefix = prefixes.symbols;
+          provider = "symbols";
+        }
       ];
     };
-    calc.prefix = prefixes.calc;
-    clipboard.prefix = prefixes.clipboard;
-    runner.prefix = prefixes.runner;
-    windows.prefix = prefixes.windows;
-    symbols.prefix = prefixes.symbols;
   };
 
   cfg = config.stylix.targets.walker;
@@ -62,6 +74,19 @@ let
   fontSize = fonts.sizes.popups;
 
   upstreamConfig = importTOML "${inputs.walker}/resources/config.toml";
+
+  # Preserve list overrides when upstream config merges nested provider fields.
+  mergedSettings =
+    let
+      baseCfg = recursiveUpdate upstreamConfig (settings // optionalAttrs themed { theme = "stylix"; });
+    in
+    baseCfg
+    // {
+      providers = (baseCfg.providers or { }) // {
+        default = settings.providers.default;
+        prefixes = settings.providers.prefixes;
+      };
+    };
 
   inherit (meta) desktop;
   walkerBin = lib.getExe config.programs.walker.package;
@@ -90,13 +115,13 @@ in
 
   config = mkMerge [
     {
-      # Stylix sets autoEnable = false globally
+      # Stylix sets autoEnable = false globally.
       stylix.targets.walker.enable = mkDefault true;
 
       programs.walker = {
         enable = true;
         runAsService = true;
-        config = recursiveUpdate upstreamConfig (settings // optionalAttrs themed { theme = "stylix"; });
+        config = mergedSettings;
       };
 
       home.activation.restartElephant = lib.hm.dag.entryAfter [ "installPackages" "reloadSystemd" ] ''
@@ -127,6 +152,9 @@ in
 
       xdg.configFile."elephant/elephant.toml".text = ''
         launch_prefix = "systemd-run --user --slice=app.slice --"
+        ignored_providers = [
+          "icons"
+        ]
       '';
     }
 
