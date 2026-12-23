@@ -4,7 +4,6 @@
     modules = {
       home = {
         apps = [
-          "discord"
           "obsidian"
           "sklauncher"
           "soundcloud"
@@ -13,6 +12,7 @@
           "stream-tube-desktop"
           "ctdozlite"
           "freeoffice"
+          "discord-phoenix"
           # "zalo"
         ];
 

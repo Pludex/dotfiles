@@ -23,6 +23,10 @@ in
       home.packages = [ pkgs.discord ];
     };
 
+    discord-phoenix = { pkgs, ... }: {
+      home.packages = [ pkgs.myPkgs.discord-phoenix ];
+    };
+
     obsidian = { pkgs, ... }: {
       programs.obsidian = {
         enable = true;

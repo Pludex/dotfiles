@@ -7,6 +7,7 @@
     claude-desktop = ./claude-desktop;
     clipboard = ./clipboard;
     ctdozlite = ./ctdozlite;
+    discord-phoenix = ./discord-phoenix;
     lobehub = ./lobehub;
     msbuild-ls = ./msbuild-ls;
     patchy-cnb = ./patchy-cnb;
