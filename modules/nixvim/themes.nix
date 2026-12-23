@@ -1,8 +1,11 @@
 { base, inputs, ... }:
 let
-  nightfox = flavor: {
+  nightfox = flavor: { pkgs, ... }: {
     colorschemes.nightfox = {
       enable = true;
+      package = pkgs.vimPlugins.nightfox-nvim.overrideAttrs (old: {
+        nvimSkipModules = (old.nvimSkipModules or [ ]) ++ [ "nightfox.lib.vim.init" ];
+      });
       inherit flavor;
       settings.options = {
         transparent = false;
