@@ -54,6 +54,7 @@
           "/share/icons"
           "/share/dbus-1"
         ];
+        services.oo7.enable = true;
       }
     ]
   );
