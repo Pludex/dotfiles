@@ -79,7 +79,7 @@
 
     # clearDefaultKeybinds = true;
     installVimSyntax = true;
-    installBatSyntax = true;
+    # installBatSyntax = true;
     systemd.enable = true;
   };
 
