@@ -11,9 +11,10 @@
           "vivaldi"
           "stream-tube-desktop"
           "ctdozlite"
-          "freeoffice"
+          # "freeoffice"
           "discord-phoenix"
           "hyperbox"
+          "wps"
           # "zalo"
         ];
 
