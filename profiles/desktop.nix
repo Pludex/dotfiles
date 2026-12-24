@@ -93,7 +93,7 @@
     };
 
     features = [
-      "hermes-agent"
+      # "hermes-agent"
       "omniroute"
     ];
   };
