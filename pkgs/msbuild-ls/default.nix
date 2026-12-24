@@ -15,8 +15,8 @@ pkgs: {
 
       src = source;
 
-      dotnetSdk = pkgs.dotnet-sdk;
-      dotnetRuntime = pkgs.dotnet-runtime;
+      dotnetSdk = pkgs.dotnet.sdk;
+      dotnetRuntime = pkgs.dotnet.runtime;
 
       nugetDeps = ./deps.json;
 

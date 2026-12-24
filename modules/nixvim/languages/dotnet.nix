@@ -1,6 +1,6 @@
 {
   modules.nixvim.languages.dotnet =
-    { pkgs, ... }:
+    { pkgs, lib, ... }:
     let
       slnxSchema = pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/microsoft/vs-solutionpersistence/main/src/Microsoft.VisualStudio.SolutionPersistence/Serializer/Xml/Slnx.xsd";
@@ -28,8 +28,8 @@
           package = pkgs.myPkgs.msbuild-ls;
           cmd = [
             "${pkgs.coreutils}/bin/env"
-            "DOTNET_ROOT=${pkgs.dotnet-sdk}"
-            "${pkgs.dotnet-sdk}/bin/dotnet"
+            "DOTNET_ROOT=${pkgs.dotnet.sdk}"
+            "${lib.getExe pkgs.dotnet.sdk}"
             "${pkgs.myPkgs.msbuild-ls}/lib/msbuild-project-tools-server/MSBuildProjectTools.LanguageServer.Host.dll"
           ];
         };
@@ -443,4 +443,13 @@
         pkgs.csharpier
       ];
     };
+
+  nixpkgs.overlays = [
+    (final: prev: {
+      dotnet = {
+        sdk = prev.dotnet-sdk_11;
+        runtime = prev.dotnet-runtime_11;
+      };
+    })
+  ];
 }
