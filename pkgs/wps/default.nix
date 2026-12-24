@@ -10,11 +10,14 @@ pkgs: {
       # ===== Settings =====
       allowNetwork = false; # Network off by default
       fixIcons = true;
-      package = pkgs.stable.wpsoffice-cn; # WPS Office package to use
+      package = pkgs.stable.wpsoffice; # WPS Office package to use
       scale = null; # QT_SCALE_FACTOR, e.g. "1.5"
 
       bwrapPackage = pkgs.bubblewrap;
       fontsPackage = pkgs.callPackage ./fonts.nix { };
+      fontsConf = pkgs.makeFontsConf {
+        fontDirectories = [ fontsPackage ];
+      };
       fcitx5Qt5 = pkgs.libsForQt5.fcitx5-qt;
 
       # ===== bwrap arguments =====
@@ -62,6 +65,7 @@ pkgs: {
 
           # Fonts
           "--ro-bind ${fontsPackage}/share/fonts/truetype /usr/share/fonts/truetype"
+          "--setenv FONTCONFIG_FILE ${fontsConf}"
         ]
         ++ lib.optional allowNetwork "--share-net"
         ++ lib.optional (scale != null) "--setenv QT_SCALE_FACTOR ${toString scale}";
