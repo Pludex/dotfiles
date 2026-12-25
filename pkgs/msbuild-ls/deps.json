@@ -16,11 +16,6 @@
   },
   {
     "pname": "MediatR",
-    "version": "8.0.0",
-    "hash": "sha256-t4rn8Z9qT3v9b/NC7KD0p2l6S3FR3SBg3nMmSAxMla0="
-  },
-  {
-    "pname": "MediatR",
     "version": "8.0.1",
     "hash": "sha256-kbEDOdA1Icc5V/G2aHNzsnjKXxtyNTJbDEoNiJKV+ZA="
   },
@@ -28,26 +23,6 @@
     "pname": "MediatR.Extensions.Microsoft.DependencyInjection",
     "version": "8.0.0",
     "hash": "sha256-7cBpzsIXGL6h1WdPXfSzoHfZABVKUqNQXe8l4Kya+20="
-  },
-  {
-    "pname": "Microsoft.AspNetCore.App.Ref",
-    "version": "8.0.34",
-    "hash": "sha256-LerdI08aAO0aqhbFChC5ZITYb1JLHBUAFf8bhrMQ+WU="
-  },
-  {
-    "pname": "Microsoft.AspNetCore.App.Runtime.linux-arm64",
-    "version": "8.0.34",
-    "hash": "sha256-QBZ4wfAculCNgsd9Mw9bBjY5NdcdF56Xeb88hn0E8yE="
-  },
-  {
-    "pname": "Microsoft.AspNetCore.App.Runtime.linux-x64",
-    "version": "8.0.34",
-    "hash": "sha256-5MzifgFKNj2VT4qcBN4x3UlOH4guwoYkELhEWCyI/7Q="
-  },
-  {
-    "pname": "Microsoft.AspNetCore.App.Runtime.osx-arm64",
-    "version": "8.0.34",
-    "hash": "sha256-t+TuurlR8jM0RcY1t0B2nCT9B42w+ieqqwIw4fGBz+Y="
   },
   {
     "pname": "Microsoft.Build",
@@ -85,6 +60,11 @@
     "hash": "sha256-GMxvf0iAiWUWo0awlDczzcxNo8+MITBLp0/SqqYo8Lg="
   },
   {
+    "pname": "Microsoft.Extensions.Configuration.Binder",
+    "version": "3.1.0",
+    "hash": "sha256-/B7WjPZPvRM+CPgfaCQunSi2mpclH4orrFxHGLs8Uo4="
+  },
+  {
     "pname": "Microsoft.Extensions.DependencyInjection",
     "version": "3.1.0",
     "hash": "sha256-S72hzDAYWzrfCH5JLJBRtwPEM/Xjh17HwcKuA3wLhvU="
@@ -93,11 +73,6 @@
     "pname": "Microsoft.Extensions.DependencyInjection",
     "version": "8.0.0",
     "hash": "sha256-+qIDR8hRzreCHNEDtUcPfVHQdurzWPo/mqviCH78+EQ="
-  },
-  {
-    "pname": "Microsoft.Extensions.DependencyInjection.Abstractions",
-    "version": "2.0.0",
-    "hash": "sha256-H1rEnq/veRWvmp8qmUsrQkQIcVlKilUNzmmKsxJ0md8="
   },
   {
     "pname": "Microsoft.Extensions.DependencyInjection.Abstractions",
@@ -141,6 +116,11 @@
   },
   {
     "pname": "Microsoft.Extensions.Options",
+    "version": "3.1.0",
+    "hash": "sha256-0EOsmu/oLAz9WXp1CtMlclzdvs5jea0zJmokeyFnbCo="
+  },
+  {
+    "pname": "Microsoft.Extensions.Options",
     "version": "8.0.0",
     "hash": "sha256-n2m4JSegQKUTlOsKLZUUHHKMq926eJ0w9N9G+I3FoFw="
   },
@@ -168,41 +148,6 @@
     "pname": "Microsoft.NET.Test.Sdk",
     "version": "18.0.0",
     "hash": "sha256-9iW+9mvMeZgDXwSoR08bnvRNsN4jT8OVWcjq3lcE+cs="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Host.linux-arm64",
-    "version": "8.0.34",
-    "hash": "sha256-1k664wgESehh6+/NwNIqyoUAw64DgUFk6WmROjUch90="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Host.linux-x64",
-    "version": "8.0.34",
-    "hash": "sha256-xLsOVcAyXSYr0TupqPE2CX4NvKqsr68u/hIFgyp1mtg="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Host.osx-arm64",
-    "version": "8.0.34",
-    "hash": "sha256-u8bKcmDrEhc3fRcDE9Un2DHkSTxGwhSbi/+3mOKo7og="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Ref",
-    "version": "8.0.34",
-    "hash": "sha256-rMt98koXan8EieyqoAC9jHDVNUAdbRryJiEnkodex0o="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Runtime.linux-arm64",
-    "version": "8.0.34",
-    "hash": "sha256-2N6JfYPzQDdf0oyK0kIFYuPQoAhnJ/SP2vwGznpEdW0="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Runtime.linux-x64",
-    "version": "8.0.34",
-    "hash": "sha256-gYJBR8EQja3E+Eiil8SVEZxRQqtxQ/Q2ro7Y4AkiJ9U="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Runtime.osx-arm64",
-    "version": "8.0.34",
-    "hash": "sha256-moC89usATiFX3VecNwGPOC39GAhhHuk4duWgzImvJ/c="
   },
   {
     "pname": "Microsoft.NETCore.Platforms",
@@ -251,11 +196,6 @@
   },
   {
     "pname": "Microsoft.VisualStudio.Validation",
-    "version": "15.3.15",
-    "hash": "sha256-Oak+dVXUSIIHNle8a9OliVq6Qoz5BVmz7JtCFmkWeew="
-  },
-  {
-    "pname": "Microsoft.VisualStudio.Validation",
     "version": "15.5.31",
     "hash": "sha256-/NWbGyad7wejY8QyxK8YWTgiRiUGjimaBgoLkWxOCao="
   },
@@ -293,11 +233,6 @@
     "pname": "Nito.AsyncEx.Coordination",
     "version": "1.0.1",
     "hash": "sha256-KL59mEmMukAnsvpgL4t5YvYa5uhOsJ289OikvmNdcbs="
-  },
-  {
-    "pname": "Nito.AsyncEx.Tasks",
-    "version": "1.0.0",
-    "hash": "sha256-Zmjk359Pe5jFsHGpaVaVn10WGLTbZXg4ltpCrgBqxLc="
   },
   {
     "pname": "Nito.AsyncEx.Tasks",
@@ -511,26 +446,6 @@
   },
   {
     "pname": "Serilog",
-    "version": "2.11.0",
-    "hash": "sha256-kI7I/NiH7GuR0MQTZsy+m+8+2qT0xMBrY7SXYCocbds="
-  },
-  {
-    "pname": "Serilog",
-    "version": "3.1.1",
-    "hash": "sha256-L263y8jkn7dNFD2jAUK6mgvyRTqFe39i1tRhVZsNZTI="
-  },
-  {
-    "pname": "Serilog",
-    "version": "4.0.0",
-    "hash": "sha256-j8hQ5TdL1TjfdGiBO9PyHJFMMPvATHWN1dtrrUZZlNw="
-  },
-  {
-    "pname": "Serilog",
-    "version": "4.2.0",
-    "hash": "sha256-7f3EpCsEbDxXgsuhE430KVI14p7oDUuCtwRpOCqtnbs="
-  },
-  {
-    "pname": "Serilog",
     "version": "4.3.0",
     "hash": "sha256-jyIy4BjsyFXge3aO4GRFAdnX4/rz1MHfBkBDIpCDsTw="
   },
@@ -628,11 +543,6 @@
     "pname": "System.IO",
     "version": "4.3.0",
     "hash": "sha256-ruynQHekFP5wPrDiVyhNiRIXeZ/I9NpjK5pU+HPDiRY="
-  },
-  {
-    "pname": "System.IO.Pipelines",
-    "version": "4.5.3",
-    "hash": "sha256-y6mIi3tTYJ2GMDYe6xgMth+9SWvYMXT6pMagi4PdhPw="
   },
   {
     "pname": "System.IO.Pipelines",
