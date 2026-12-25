@@ -7,7 +7,7 @@
           "obsidian"
           "sklauncher"
           "soundcloud"
-          "spotify"
+          # "spotify"
           "vivaldi"
           "stream-tube-desktop"
           "ctdozlite"
