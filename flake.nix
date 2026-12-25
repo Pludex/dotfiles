@@ -187,10 +187,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    msbuild-project-tools-server = {
-      url = "github:/tintoy/msbuild-project-tools-server";
-      flake = false;
-    };
+    # msbuild-project-tools-server = {
+    #   url = "github:/tintoy/msbuild-project-tools-server";
+    #   flake = false;
+    # };
 
     emacs-overlays = {
       url = "github:nix-community/emacs-overlay";
