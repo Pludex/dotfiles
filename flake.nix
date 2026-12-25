@@ -22,7 +22,7 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
 
-    flake-compat.url = "github:edolstra/flake-compat";
+    # flake-compat.url = "github:edolstra/flake-compat";
 
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
