@@ -10,6 +10,7 @@
     fd = ./fd;
     mpv = ./mpv;
     nh = ./nh;
+    pgcli = ./pgcli;
     ripgrep = ./rg;
     sunix = ./sunix;
     yazi = ./yazi;

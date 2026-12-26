@@ -19,6 +19,7 @@
         ];
 
         programs = [
+          "pgcli"
           "powershell"
           "aria2"
           "fastfetch"
