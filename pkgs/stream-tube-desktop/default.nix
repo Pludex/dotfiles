@@ -45,11 +45,17 @@ pkgs: {
 
       extraPkgs =
         pkgs: with pkgs; [
+          cacert
           deno
           ffmpeg-headless
           libva
           yt-dlp
         ];
+
+      profile = ''
+        export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+        export SSL_CERT_DIR=/etc/ssl/certs
+      '';
 
       extraInstallCommands = ''
         mkdir -p $out/share
