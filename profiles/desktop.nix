@@ -76,6 +76,7 @@
 
       nixos = {
         services = [
+          "postgresql"
           "envfs"
           "ngrok"
           "vaultwarden"
