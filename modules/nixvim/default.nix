@@ -5,6 +5,10 @@
         extraPlugins = with pkgs.vimPlugins; [
           plenary-nvim
         ];
+
+        extraConfigVim = ''
+          unlet $BAT_THEME
+        '';
       })
 
       ./diagnostic.nix
