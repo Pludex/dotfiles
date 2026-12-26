@@ -98,7 +98,12 @@ in
       services.elephant = {
         enable = true;
         settings = {
-          launch_prefix = "systemd-run --user --slice=app.slice --";
+          launch_prefix = "${pkgs.writeShellScript "elephant-launch" ''
+            app=$(basename "$1" | tr -c 'a-zA-Z0-9._-' '-' | tr -s '-' | sed 's/^-//; s/-$//')
+            rand=$(tr -dc 'a-z0-9' < /dev/urandom | head -c 6)
+            exec ${pkgs.systemd}/bin/systemd-run --user --slice=app.slice \
+              --unit="$app-$rand" --description="$app" -- "$@"
+          ''}";
           ignored_providers = [ "icons" ];
         };
       };
