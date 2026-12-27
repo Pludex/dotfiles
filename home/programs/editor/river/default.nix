@@ -35,4 +35,21 @@ let
 in
 {
   home.packages = [ rider ];
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".config/JetBrains";
+        mode = "0700";
+      }
+      {
+        directory = ".local/share/JetBrains";
+        mode = "0700";
+      }
+      {
+        directory = ".cache/JetBrains";
+        mode = "0700";
+      }
+    ];
+  };
 }
