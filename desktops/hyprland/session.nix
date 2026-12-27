@@ -15,22 +15,22 @@ in
 {
   programs.hyprland.settings.startWith = {
     apps = [
-      {
-        cmd = ''${lib.getExe pkgs.vivaldi} --profile-directory="Profile 1"'';
-        opts.workspace = "8";
-      }
-      {
-        cmd = lib.getExe pkgs.spotify;
-        opts.workspace = "8";
-      }
-      {
-        cmd = ''${lib.getExe pkgs.vivaldi} --profile-directory="Default"'';
-        opts.workspace = "1";
-      }
-      {
-        cmd = lib.getExe config.programs.ghostty.package;
-        opts.workspace = "2";
-      }
+      # {
+      #   cmd = ''${lib.getExe pkgs.vivaldi} --profile-directory="Profile 1"'';
+      #   opts.workspace = "8";
+      # }
+      # {
+      #   cmd = lib.getExe pkgs.spotify;
+      #   opts.workspace = "8";
+      # }
+      # {
+      #   cmd = ''${lib.getExe pkgs.vivaldi} --profile-directory="Default"'';
+      #   opts.workspace = "1";
+      # }
+      # {
+      #   cmd = lib.getExe config.programs.ghostty.package;
+      #   opts.workspace = "2";
+      # }
     ];
 
     actions = [
@@ -65,5 +65,14 @@ in
       OnUnitActiveSec = "5min";
     };
     Install.WantedBy = [ "timers.target" ];
+  };
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".local/share/hyprsession";
+        mode = "0700";
+      }
+    ];
   };
 }
