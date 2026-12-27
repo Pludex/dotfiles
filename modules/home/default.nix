@@ -46,6 +46,7 @@ in
     ./style.nix
 
     inputs.sops-nix.homeManagerModules.sops
+    inputs.impermanence.homeManagerModules.impermanence
   ];
 
   options.app = lib.mkOption {
