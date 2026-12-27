@@ -44,4 +44,13 @@
       }
     '';
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".local/share/direnv";
+        mode = "0700";
+      }
+    ];
+  };
 }
