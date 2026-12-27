@@ -113,4 +113,21 @@ in
       - Update an existing note instead of creating a duplicate.
     '';
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".claude";
+        mode = "0700";
+      }
+    ];
+    files = [
+      {
+        file = ".claude.json";
+        parentDirectory = {
+          mode = "u=rwx,g=,o=";
+        };
+      }
+    ];
+  };
 }
