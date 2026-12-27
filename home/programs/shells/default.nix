@@ -11,6 +11,15 @@
 
         flags = [ "--disable-ctrl-r" ];
       };
+
+      home.persistence."/persist" = {
+        directories = [
+          {
+            directory = ".local/share/atuin";
+            mode = "0700";
+          }
+        ];
+      };
     };
 
     carapace = {
@@ -74,6 +83,15 @@
         home.activation.seedZoxide = ''
           ${builtins.concatStringsSep "\n" (map (path: "${pkgs.zoxide}/bin/zoxide add ${path}") zoxidePaths)}
         '';
+
+        home.persistence."/persist" = {
+          directories = [
+            {
+              directory = ".local/share/zoxide";
+              mode = "0700";
+            }
+          ];
+        };
       };
 
     starship = ./starship;
