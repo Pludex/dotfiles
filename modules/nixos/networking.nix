@@ -59,4 +59,11 @@ in
       ];
     };
   };
+
+  environment.persistence."/persist" = lib.mkIf (!isContainer) {
+    directories = [
+      "/var/lib/iwd"
+      "/etc/NetworkManager/system-connections"
+    ];
+  };
 }
