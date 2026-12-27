@@ -15,9 +15,10 @@ in
 {
   config = lib.mkMerge [
     (lib.mkIf (!isContainer) {
+      users.mutableUsers = false;
+
       users.users.${base.username} = {
         isNormalUser = true;
-        # isSystemUser = false;
         description = base.name;
         group = "users";
         extraGroups = [
@@ -42,7 +43,9 @@ in
         data = { inherit (data) gid; };
       };
 
-      sops.secrets."hashedPassword" = { };
+      sops.secrets."hashedPassword" = {
+        neededForUsers = true;
+      };
     })
 
     (lib.mkIf isContainer {
@@ -51,7 +54,6 @@ in
         allowNoPasswordLogin = true;
         users.${app.username} = {
           isSystemUser = true;
-          # isNormalUser = false;
           inherit (app) uid;
           group = app.username;
           inherit (app) home;
@@ -63,9 +65,5 @@ in
         groups.${app.username}.gid = app.uid;
       };
     })
-
-    {
-      # users.mutableUsers = false;
-    }
   ];
 }
