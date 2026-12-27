@@ -64,5 +64,19 @@
       ];
     };
   };
+
   stylix.targets.vscode.enable = true;
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".config/Code";
+        mode = "0700";
+      }
+      {
+        directory = ".vscode";
+        mode = "0700";
+      }
+    ];
+  };
 }
