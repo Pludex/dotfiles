@@ -51,6 +51,7 @@ in
     device = rootDevice;
     fsType = "btrfs";
     options = btrfsOptions "@nix";
+    neededForBoot = true;
   };
 
   fileSystems."/home" = {
@@ -63,6 +64,13 @@ in
     device = dataDevice;
     fsType = "btrfs";
     options = btrfsOptions "@hub";
+  };
+
+  fileSystems."/persist" = {
+    device = dataDevice;
+    fsType = "btrfs";
+    options = btrfsOptions "@persist";
+    neededForBoot = true;
   };
 
   fileSystems."/boot" = {
