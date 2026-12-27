@@ -20,6 +20,7 @@
     data.gid = 1201;
     hub.gid = 3000;
     secrets.gid = 3001;
+    var.gid = 3002;
   };
 
   base.pure = {
