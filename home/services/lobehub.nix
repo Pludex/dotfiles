@@ -154,4 +154,13 @@ in
       Install.WantedBy = [ "default.target" ];
     };
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = lib.removePrefix "${config.home.homeDirectory}/" redisDir;
+        mode = "0700";
+      }
+    ];
+  };
 }
