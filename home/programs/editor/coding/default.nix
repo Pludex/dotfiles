@@ -9,6 +9,19 @@
     myPkgs.leetcode
   ];
 
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".local/share/coding";
+        mode = "0700";
+      }
+      {
+        directory = ".local/state/coding";
+        mode = "0700";
+      }
+    ];
+  };
+
   # programs.neovide = {
   #   enable = true;
   #   settings = {
