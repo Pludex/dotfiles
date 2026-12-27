@@ -43,6 +43,7 @@
       workspaces = "${hub}/workspaces";
       secrets = "${hub}/secrets";
       dotfiles-ref = "${hub}/dotfiles";
+      var = "${hub}/var";
 
       dotfiles = "${workspaces}/dotfiles";
       emacs = "${dotfiles}/emacs";
