@@ -152,4 +152,13 @@ in
     };
     Install.WantedBy = [ "default.target" ];
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = lib.removePrefix "${config.home.homeDirectory}/" mongoDir;
+        mode = "0700";
+      }
+    ];
+  };
 }
