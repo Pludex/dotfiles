@@ -16,17 +16,18 @@
     ./module.nix
   ];
 
-  home.persistence."/persist" = {
-    directories = [
-      {
-        directory = ".local/share/warp-terminal";
-        mode = "0700";
-      }
-
-      {
-        directory = ".config/warp-terminal";
-        mode = "0700";
-      }
-    ];
-  };
+  home.persistence."/persist".directories = [
+    {
+      directory = ".config/warp-terminal";
+      mode = "0700";
+    }
+    {
+      directory = ".local/share/warp-terminal";
+      mode = "0700";
+    }
+    {
+      directory = ".local/state/warp-terminal";
+      mode = "0700";
+    }
+  ];
 }
