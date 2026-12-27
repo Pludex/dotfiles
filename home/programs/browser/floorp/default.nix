@@ -16,7 +16,7 @@ let
     "sidebar.expandOnHover" = true;
 
     "browser.uiCustomization.state" = builtins.readFile ./toolbar.json;
-    "browser.toolbars.bookmarks.visibility" = "alway";
+    "browser.toolbars.bookmarks.visibility" = "always";
 
     # core
     "devtools.chrome.enabled" = true;
@@ -135,5 +135,14 @@ in
         id = 2;
       };
     };
+  };
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".floorp";
+        mode = "0700";
+      }
+    ];
   };
 }
