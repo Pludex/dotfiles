@@ -10,7 +10,6 @@ let
   settings = {
     "extensions.autoDisableScopes" = 0;
   };
-
 in
 {
   programs.firefox = {
@@ -28,5 +27,14 @@ in
 
       inherit settings;
     };
+  };
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".mozilla/firefox";
+        mode = "0700";
+      }
+    ];
   };
 }
