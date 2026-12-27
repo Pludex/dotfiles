@@ -37,6 +37,13 @@ let
       };
 
   forceIfApp = if hasApp then lib.mkForce else lib.id;
+
+  userDataDirs = [
+    "Documents"
+    "Downloads"
+    "Pictures"
+    "Videos"
+  ];
 in
 {
   imports = [
@@ -82,5 +89,12 @@ in
     }
 
     (lib.mkIf hasApp { inherit app; })
+
+    (lib.mkIf (!hasApp) {
+      home.persistence."/persist".directories = map (d: {
+        directory = d;
+        mode = "0700";
+      }) userDataDirs;
+    })
   ];
 }
