@@ -8,6 +8,15 @@
           linger = true;
           extraGroups = [ "podman" ];
         };
+
+        environment.persistence."/persist" = {
+          directories = [
+            "/var/lib/containers"
+          ];
+          users.${base.username}.directories = [
+            ".local/share/containers"
+          ];
+        };
       };
 
     libvirt =
@@ -37,6 +46,10 @@
 
         networking.firewall.trustedInterfaces = [ "virbr0" ];
         imports = [ inputs.nix-virt.nixosModules.default ];
+
+        environment.persistence."/persist".directories = [
+          "/var/lib/libvirt"
+        ];
       };
 
     win10 =
@@ -44,7 +57,6 @@
       let
         nixvirt = inputs.nix-virt;
       in
-
       {
         virtualisation.libvirt.connections."qemu:///system" = {
           domains = [
