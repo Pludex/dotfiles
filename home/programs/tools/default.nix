@@ -8,6 +8,7 @@
     fastfetch = ./fastfetch;
     eza = ./eza;
     fd = ./fd;
+    htop = ./htop;
     mpv = ./mpv;
     nh = ./nh;
     pgcli = ./pgcli;

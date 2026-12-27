@@ -19,6 +19,7 @@
         ];
 
         programs = [
+          "htop"
           "pgcli"
           "powershell"
           "aria2"
