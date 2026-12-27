@@ -1,4 +1,5 @@
 {
+  base,
   meta,
   lib,
   pkgs,
@@ -54,8 +55,26 @@
           "/share/icons"
           "/share/dbus-1"
         ];
+
         services.oo7.enable = true;
       }
+
+      (lib.mkIf (!meta.isContainer) {
+        environment.persistence."/persist" = {
+          directories = [
+            {
+              directory = "/var/lib/bluetooth";
+              mode = "0700";
+            }
+          ];
+
+          users.${base.username}.directories = [
+            # verify the oo7 keyring path on your system
+            ".local/share/keyrings"
+            ".local/state/wireplumber"
+          ];
+        };
+      })
     ]
   );
 }
