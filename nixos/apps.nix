@@ -16,17 +16,17 @@
         enable = true;
         enable32Bit = true;
       };
+
+      environment.persistence."/persist".users.${base.username}.directories = [
+        {
+          directory = ".local/share/Steam";
+          mode = "0700";
+        }
+        {
+          directory = ".steam";
+          mode = "0700";
+        }
+      ];
     };
   };
-
-  environment.persistence."/persist".users.${base.username}.directories = [
-    {
-      directory = ".local/share/Steam";
-      mode = "0700";
-    }
-    {
-      directory = ".steam";
-      mode = "0700";
-    }
-  ];
 }
