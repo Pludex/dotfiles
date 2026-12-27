@@ -15,4 +15,18 @@
   imports = [
     ./module.nix
   ];
+
+  home.persistence."/persist" = {
+    directories = [
+      {
+        directory = ".local/share/warp-terminal";
+        mode = "0700";
+      }
+
+      {
+        directory = ".config/warp-terminal";
+        mode = "0700";
+      }
+    ];
+  };
 }
