@@ -27,6 +27,10 @@
     xdg.configFile."fcitx5/conf/notifications.conf".source = ./fcitx5/conf/notifications.conf;
     xdg.configFile."fcitx5/conf/keyboard.conf".source = ./fcitx5/conf/keyboard.conf;
     xdg.configFile."fcitx5/conf/lotus.conf".source = ./fcitx5/conf/lotus.conf;
+    xdg.configFile."fcitx5/conf/lotus-app-rules.conf".source = ./fcitx5/conf/lotus-app-rules.conf;
+    xdg.configFile."fcitx5/conf/lotus-custom-keymap.conf".source =
+      ./fcitx5/conf/lotus-custom-keymap.conf;
+    xdg.configFile."fcitx5/conf/lotus-macro-table.conf".source = ./fcitx5/conf/lotus-macro-table.conf;
     xdg.configFile."fcitx5/conf/quickphrase.conf".source = ./fcitx5/conf/quickphrase.conf;
     xdg.configFile."fcitx5/conf/unicode.conf".source = ./fcitx5/conf/unicode.conf;
 
