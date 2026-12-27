@@ -68,6 +68,12 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/v0.7.0";
 
+    impermanence = {
+      url = "github:nix-community/impermanence";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     # home
 
     home-manager = {

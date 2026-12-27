@@ -20,6 +20,7 @@ in
     ./users.nix
     ./desktop.nix
     ./systemd.nix
+    ./impermanence.nix
 
     app.modules.nixos or { }
     inputs.sops-nix.nixosModules.sops
@@ -76,10 +77,43 @@ in
       };
     }
 
+    (lib.mkIf (!meta.isContainer) {
+      environment.persistence."/persist" = {
+        directories = [
+          {
+            directory = base.abs.secrets;
+            user = base.username;
+            group = "secrets";
+            mode = "0770";
+          }
+          {
+            directory = base.abs.workspaces;
+            user = base.username;
+            group = "coding";
+            mode = "0770";
+          }
+          {
+            directory = base.abs.var;
+            user = base.username;
+            group = "hub";
+            mode = "0750";
+          }
+        ];
+
+        users.${base.username}.directories = [
+          {
+            directory = ".ssh";
+            mode = "0700";
+          }
+        ];
+      };
+    })
+
     (lib.mkIf (!meta.isContainer) (
       let
         hub = base.group "hub";
         secrets = base.group "secrets";
+        var = base.group "var";
       in
       {
         tmpfiles = {
@@ -108,6 +142,12 @@ in
             mode = "555";
           };
 
+          ${base.abs.var} = {
+            user = base.username;
+            group = "var";
+            mode = "770";
+          };
+
           "${base.abs.hub}/.Trash-1001" = {
             user = base.username;
             group = "hub";
@@ -132,7 +172,7 @@ in
 
         users = {
           groups = {
-            inherit hub secrets;
+            inherit hub secrets var;
           };
 
           users.${base.username} = {
