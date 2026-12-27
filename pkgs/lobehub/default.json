@@ -1,13 +1,13 @@
 {
   "cli": {
-    "version": "0.0.640",
-    "url": "https://registry.npmjs.org/@lobehub/cli/-/cli-0.0.640.tgz",
-    "hash": "sha512-VsyYUC17c1YdnaegmNLQrhEVnFHz+8ogazmkgMoivkKJH3V5rN00/vMMk+SOPKxADDWipdJVcRd+q9/pqn+E9g==",
-    "npmDepsHash": "sha256-j7yH60orMaDFNHZnSmCLzdWo9DlLLnxM5iZEgWwQHWE="
+    "version": "0.1.15",
+    "url": "https://registry.npmjs.org/@lobehub/cli/-/cli-0.1.15.tgz",
+    "hash": "sha512-PyFNM22Fp0M+ZPbsMe25CTsbw2ry2EAjYX2wfk1hsGSUp/KXv4bonoFP+wReT+DIvu0I9ID/aF+OSV6PEJ6YCQ==",
+    "npmDepsHash": "sha256-6ZPoQ0gI0rqu/R3bT5Pvn8HLe2FeKIZJoN8+3DA81Rs="
   },
   "desktop": {
-    "version": "2.3.11",
-    "url": "https://github.com/lobehub/lobehub/releases/download/v2.3.11/LobeHub-2.3.11.AppImage",
-    "hash": "sha256-sYabFbG8b0crTMirSYVjXxPqGRrwRa1myVKfd7Vc5mo="
+    "version": "2.3.12",
+    "url": "https://github.com/lobehub/lobehub/releases/download/v2.3.12/LobeHub-2.3.12.AppImage",
+    "hash": "sha256-+j6ziyMoU838+FCBX5Tb5OvPwVON2INskLGitrJXESw="
   }
 }
