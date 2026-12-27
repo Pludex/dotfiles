@@ -74,8 +74,11 @@ pkgs: {
       mkWrappedApp =
         exec:
         pkgs.writeShellScriptBin exec ''
-          ${bwrapPackage}/bin/bwrap ${lib.concatStringsSep " " bwrapArgs} ${package}/bin/${exec} "$@"
-          ${pkgs.procps}/bin/pkill -9 -f "office6" || true
+          ${bwrapPackage}/bin/bwrap ${lib.concatStringsSep " " bwrapArgs} ${package}/bin/${exec} "$@" &
+          pid=$!
+          ${pkgs.procps}/bin/pkill -9 -f wpscloudsvr || true
+          wait $pid
+          ${pkgs.procps}/bin/pkill -9 -f wpscloudsvr || true
         '';
 
       apps = [
