@@ -1,20 +1,26 @@
 {
+  config,
   pkgs,
   meta,
   ...
 }:
 let
   inherit (meta) desktop;
+
   compositors = {
     hyprland = {
       prettyName = "Hyprland";
-      binPath = "/run/current-system/sw/bin/Hyprland";
+      package = config.programs.hyprland.package;
+      executable = "Hyprland";
     };
+
     mango = {
       prettyName = "MangoWC";
-      binPath = "/run/current-system/sw/bin/mango";
+      package = pkgs.mango;
+      executable = "mango";
     };
   };
+
   compositor =
     compositors.${desktop}
       or (throw "modules.nixos.services.tuigreet: unable to find the compositor for desktop '${desktop}'");
@@ -22,7 +28,10 @@ in
 {
   programs.uwsm = {
     enable = true;
-    waylandCompositors.${desktop} = compositor // {
+
+    waylandCompositors.${desktop} = {
+      inherit (compositor) prettyName;
+      binPath = "${compositor.package}/bin/${compositor.executable}";
       comment = "${compositor.prettyName} managed by UWSM";
     };
   };
@@ -33,6 +42,7 @@ in
     settings = {
       default_session = {
         user = "greeter";
+
         command =
           "${pkgs.tuigreet}/bin/tuigreet"
           + " --time"
