@@ -24,6 +24,7 @@ let
   compositor =
     compositors.${desktop}
       or (throw "modules.nixos.services.tuigreet: unable to find the compositor for desktop '${desktop}'");
+
 in
 {
   programs.uwsm = {
@@ -49,7 +50,7 @@ in
           + " --remember"
           + " --asterisks"
           + " --sessions /run/current-system/sw/share/wayland-sessions:/etc/xdg/wayland-sessions"
-          + " --cmd 'uwsm start ${desktop}'";
+          + " --cmd '${compositor.package}/bin/${compositor.executable}'";
       };
     };
   };
