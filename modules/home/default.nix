@@ -53,7 +53,9 @@ in
     ./style.nix
 
     inputs.sops-nix.homeManagerModules.sops
-    inputs.impermanence.homeManagerModules.impermanence
+
+    # TODO: Define a module import strategy that supports both standalone setups and NixOS integration.
+    # inputs.impermanence.homeManagerModules.impermanence
   ];
 
   options.app = lib.mkOption {
