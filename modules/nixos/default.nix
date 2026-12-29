@@ -79,26 +79,26 @@ in
 
     (lib.mkIf (!meta.isContainer) {
       environment.persistence."/persist" = {
-        directories = [
-          {
-            directory = base.abs.secrets;
-            user = base.username;
-            group = "secrets";
-            mode = "0770";
-          }
-          {
-            directory = base.abs.workspaces;
-            user = base.username;
-            group = "coding";
-            mode = "0770";
-          }
-          {
-            directory = base.abs.var;
-            user = base.username;
-            group = "hub";
-            mode = "0750";
-          }
-        ];
+        # directories = [
+        #   {
+        #     directory = base.abs.secrets;
+        #     user = base.username;
+        #     group = "secrets";
+        #     mode = "0770";
+        #   }
+        #   {
+        #     directory = base.abs.workspaces;
+        #     user = base.username;
+        #     group = "coding";
+        #     mode = "0770";
+        #   }
+        #   {
+        #     directory = base.abs.var;
+        #     user = base.username;
+        #     group = "hub";
+        #     mode = "0750";
+        #   }
+        # ];
 
         users.${base.username}.directories = [
           {
