@@ -54,12 +54,12 @@
     { inputs', config, ... }:
     {
       inputPackages = {
-        waybar = inputs'.waybar.packages.default;
+        # waybar = inputs'.waybar.packages.default;
         # walker = inputs'.walker.packages.default;
       };
 
       ciPackages = {
-        inherit (config.inputPackages) waybar;
+        # inherit (config.inputPackages) waybar;
         inherit (inputs'.lanzaboote.packages) lzbt stub;
       };
     };
