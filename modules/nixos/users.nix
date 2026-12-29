@@ -34,7 +34,7 @@ in
       };
 
       users.users.root = {
-        hashedPasswordFile = config.sops.secrets."hashedPassword".path;
+        hashedPasswordFile = config.sops.secrets."hashedRootPassword".path;
       };
 
       users.groups = {
@@ -44,6 +44,10 @@ in
       };
 
       sops.secrets."hashedPassword" = {
+        neededForUsers = true;
+      };
+
+      sops.secrets."hashedRootPassword" = {
         neededForUsers = true;
       };
     })
