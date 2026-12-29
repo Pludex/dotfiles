@@ -1,7 +1,7 @@
 {
   "amd64": {
-    "url": "https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases/download/v1.2.0/StreamTube-1.2.0-x86_64.AppImage",
-    "version": "1.2.0",
-    "sha256": "sha256-/NWH0lHNYQ+nfIAwjQp3YSwLXLcYF17Ec27VuimLUfk="
+    "url": "https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases/download/v1.2.5/StreamTube-1.2.5-x86_64.AppImage",
+    "version": "1.2.5",
+    "sha256": "sha256-bTf5o7orQR0N8R3lY65gsruPokYPVPaJbdcHMciA6nQ="
   }
 }
