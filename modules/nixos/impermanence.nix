@@ -8,7 +8,7 @@
     hideMounts = true;
 
     directories = [
-      "/var/log"
+      # "/var/log"
       "/var/lib/nixos"
       "/var/lib/systemd/coredump"
     ];
