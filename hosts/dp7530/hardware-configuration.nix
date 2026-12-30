@@ -29,8 +29,6 @@ in
 
         partitions = {
           ESP = {
-            name = "ESP";
-            start = "1M";
             size = "1G";
             type = "EF00";
 
@@ -38,7 +36,6 @@ in
               type = "filesystem";
               format = "vfat";
               mountpoint = "/boot";
-
               mountOptions = [
                 "fmask=0022"
                 "dmask=0022"
