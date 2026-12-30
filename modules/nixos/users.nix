@@ -6,7 +6,7 @@
   ...
 }:
 let
-  inherit (meta) isContainer;
+  inherit (meta) isContainer isLive;
   inherit (config) app;
   coding = base.group "coding";
   users-host = base.group "users-host";
@@ -29,11 +29,16 @@ in
         ];
         shell = base.tools.shell;
         home = base.abs.home;
-        hashedPasswordFile = config.sops.secrets."hashedPassword".path;
         inherit (base) uid;
-      };
+      }
+      // (
+        if isLive then
+          { initialPassword = "nixos"; }
+        else
+          { hashedPasswordFile = config.sops.secrets."hashedPassword".path; }
+      );
 
-      users.users.root = {
+      users.users.root = lib.mkIf (!isLive) {
         hashedPasswordFile = config.sops.secrets."hashedRootPassword".path;
       };
 
@@ -43,12 +48,13 @@ in
         data = { inherit (data) gid; };
       };
 
-      sops.secrets."hashedPassword" = {
-        neededForUsers = true;
-      };
-
-      sops.secrets."hashedRootPassword" = {
-        neededForUsers = true;
+      sops.secrets = lib.mkIf (!isLive) {
+        "hashedPassword" = {
+          neededForUsers = true;
+        };
+        "hashedRootPassword" = {
+          neededForUsers = true;
+        };
       };
     })
 
