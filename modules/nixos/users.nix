@@ -16,7 +16,7 @@ in
 {
   config = lib.mkMerge [
     (lib.mkIf (!isContainer) {
-      users.mutableUsers = false;
+      users.mutableUsers = isLive;
 
       users.users.${base.username} = {
         isNormalUser = true;
@@ -61,7 +61,6 @@ in
 
     (lib.mkIf isContainer {
       users = {
-        mutableUsers = false;
         allowNoPasswordLogin = true;
         users.${app.username} = {
           isSystemUser = true;
