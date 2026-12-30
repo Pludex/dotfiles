@@ -11,7 +11,7 @@
       "--header"
       "--smart-group"
       "--time-style=relative"
-      "--hyperlink"
+      "--hyperlink=auto"
     ];
   };
 }
