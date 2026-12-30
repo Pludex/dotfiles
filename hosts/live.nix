@@ -18,6 +18,8 @@
         "vfat"
         "fat32"
       ];
+
+      isoImage.squashfsCompression = "zstd -Xcompression-level 19";
     };
   };
 }
