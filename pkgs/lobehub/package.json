@@ -1,6 +1,6 @@
 {
   "name": "@lobehub/cli",
-  "version": "0.1.15",
+  "version": "0.1.101",
   "repository": {
     "type": "git",
     "url": "https://github.com/lobehub/lobehub",
@@ -32,5 +32,5 @@
     "access": "public",
     "registry": "https://registry.npmjs.org"
   },
-  "gitHead": "3ed8880ccdc00810b641556811d9f2d43d5b347b"
+  "gitHead": "83dde21ff82afd4d3eab5e302c9c77277aec597a"
 }
