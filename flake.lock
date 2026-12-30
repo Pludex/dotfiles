@@ -263,6 +263,26 @@
         "type": "github"
       }
     },
+    "disko": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797949780,
+        "narHash": "sha256-XwF3dhY89Ztg4EbR8qpMmMKSh+DkQxdv7xvbB/QtM/w=",
+        "owner": "nix-community",
+        "repo": "disko",
+        "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "disko",
+        "type": "github"
+      }
+    },
     "doom-emacs": {
       "inputs": {
         "doomdir": "doomdir",
@@ -1919,6 +1939,7 @@
         "android-remote-control-mcp": "android-remote-control-mcp",
         "catppuccin": "catppuccin",
         "chaotic": "chaotic",
+        "disko": "disko",
         "doom-emacs": "doom-emacs",
         "emacs-overlays": "emacs-overlays",
         "firefox-mods": "firefox-mods",
