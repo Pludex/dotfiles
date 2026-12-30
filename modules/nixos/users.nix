@@ -6,11 +6,12 @@
   ...
 }:
 let
-  inherit (meta) isContainer isLive;
+  inherit (meta) isContainer;
   inherit (config) app;
   coding = base.group "coding";
   users-host = base.group "users-host";
   data = base.group "data";
+  isLive = meta.role == "live";
 in
 {
   config = lib.mkMerge [
