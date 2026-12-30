@@ -4,7 +4,7 @@
     modules = {
       home = {
         apps = [
-          "vivaldi"
+          # "vivaldi"
         ];
 
         programs = [
@@ -21,7 +21,6 @@
           "nh"
           "ghostty"
           "statix"
-          "nixvim"
         ];
 
         services = [
