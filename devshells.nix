@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ inputs, base, ... }:
+let
+  inherit (base.age) privateKeyPath;
+in
 {
   perSystem =
     {
@@ -8,6 +11,8 @@
     }:
     {
       devShells.default = pkgs.mkShell {
+        SOPS_AGE_KEY_FILE = privateKeyPath;
+
         nativeBuildInputs = [
           pkgs.sops
           pkgs.myPkgs.nix
