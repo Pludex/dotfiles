@@ -62,6 +62,12 @@
         };
 
         environment.etc."machine-id".text = "056b8e0a52a98ac9c9b871bb90e9b0f3";
+
+        zramSwap = {
+          enable = true;
+          algorithm = "zstd";
+          memoryPercent = 50;
+        };
       };
   };
 }
