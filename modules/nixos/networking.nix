@@ -61,6 +61,10 @@ in
           content = ''
             chain output {
               type filter hook output priority 0; policy accept;
+              ip daddr { ${lib.concatStringsSep ", " dnsServers4} } tcp dport 853 accept
+              ip daddr { ${lib.concatStringsSep ", " dnsServers4} } udp dport 853 accept
+              ip6 daddr { ${lib.concatStringsSep ", " dnsServers6} } tcp dport 853 accept
+              ip6 daddr { ${lib.concatStringsSep ", " dnsServers6} } udp dport 853 accept
               tcp dport 853 reject
               udp dport 853 reject
             }
@@ -95,7 +99,7 @@ in
     settings.Resolve = {
       DNS = dnsServers;
       FallbackDNS = [ ];
-      DNSOverTLS = "false";
+      DNSOverTLS = "yes";
       DNSSEC = "allow-downgrade";
       Domains = [ "~." ];
     };
