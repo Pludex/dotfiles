@@ -1,11 +1,11 @@
 {
-  "version": "10.2.1",
+  "version": "10.3.0",
   "x86_64-linux": {
-    "url": "https://images.scnative.dev/x-target/aHR0cHM6Ly9naXRodWIuY29tL3p4Y2xvbGk2NjYvU291bmRDbG91ZC1EZXNrdG9wL3JlbGVhc2VzL2Rvd25sb2FkLzEwLjIuMS9zb3VuZGNsb3VkLWRlc2t0b3BfYW1kNjQuQXBwSW1hZ2U=",
-    "hash": "sha256-CUyrl0oAwAPEGnUeR9pgCHTSVo6hq6lh3+5BDOayNR0="
+    "url": "https://images.scnative.dev/x-target/aHR0cHM6Ly9naXRodWIuY29tL3p4Y2xvbGk2NjYvU291bmRDbG91ZC1EZXNrdG9wL3JlbGVhc2VzL2Rvd25sb2FkLzEwLjMuMC9zb3VuZGNsb3VkLWRlc2t0b3BfYW1kNjQuQXBwSW1hZ2U=",
+    "hash": "sha256-4UYkJLMRuF/YDoo6cyOFVxTihyMol9npCeayMKUXbuw="
   },
   "aarch64-linux": {
-    "url": "https://images.scnative.dev/x-target/aHR0cHM6Ly9naXRodWIuY29tL3p4Y2xvbGk2NjYvU291bmRDbG91ZC1EZXNrdG9wL3JlbGVhc2VzL2Rvd25sb2FkLzEwLjIuMS9zb3VuZGNsb3VkLWRlc2t0b3BfYWFyY2g2NC5BcHBJbWFnZQ==",
-    "hash": "sha256-MkoNdGc2seMg/3HBBJATN07UJjBB4rGJpKVke+idyJ4="
+    "url": "https://images.scnative.dev/x-target/aHR0cHM6Ly9naXRodWIuY29tL3p4Y2xvbGk2NjYvU291bmRDbG91ZC1EZXNrdG9wL3JlbGVhc2VzL2Rvd25sb2FkLzEwLjMuMC9zb3VuZGNsb3VkLWRlc2t0b3BfYWFyY2g2NC5BcHBJbWFnZQ==",
+    "hash": "sha256-JL8HeNxtix2ly3A4hIePK73sTO76KPCD8f0y/VVfHuE="
   }
 }
