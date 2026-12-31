@@ -1,9 +1,9 @@
 {
   "cli": {
-    "version": "0.1.101",
-    "url": "https://registry.npmjs.org/@lobehub/cli/-/cli-0.1.101.tgz",
-    "hash": "sha512-CiTMucWXQMpwQ7UdU/3TTwLAe6lzazvyhwDIJxqV+8FuvjWmB0DyXlLZ0AszzMe/bsXKI20k6xW/aV1Po/86jg==",
-    "npmDepsHash": "sha256-d0HWTYw0iVTYH4uxUL47FdL+rPDjmYt6Sj1gWM2Uw8A="
+    "version": "0.1.143",
+    "url": "https://registry.npmjs.org/@lobehub/cli/-/cli-0.1.143.tgz",
+    "hash": "sha512-2hVAXD/5gTND7pdI88C4Y2Wf6fFPgkjcygw5veXSc5Jvj3VHIjs4DkhWJ8Dxux09aenbn9XP1ue6N77bCyJPXw==",
+    "npmDepsHash": "sha256-mFln2cYLCMcrV45tQJVCXMANwlPWapkFbucM1bTm7r8="
   },
   "desktop": {
     "version": "2.3.12",
