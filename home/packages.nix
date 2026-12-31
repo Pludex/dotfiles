@@ -18,6 +18,7 @@
           sops
           grc
           myPkgs.nix
+          openssl
         ];
       };
 
