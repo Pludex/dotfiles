@@ -83,6 +83,7 @@
           "ngrok"
           "vaultwarden"
           "kmscon"
+          "searxng"
         ];
 
         virtualisation = [

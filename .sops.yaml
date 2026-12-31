@@ -4,6 +4,11 @@ keys:
   - &ci age1m077twwycmrey02um3n9pu3qd0ngpg8z8k9jv5y78cpdr485c37sfpayj4
 
 creation_rules:
+  - path_regex: nixos/services/searxng/main.enc.env
+    key_groups:
+      - age:
+          - *main
+
   - path_regex: secrets/ci\.enc\.yaml$
     key_groups:
       - age:
