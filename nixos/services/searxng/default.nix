@@ -5,9 +5,13 @@
     package = pkgs.searxng;
     runInUwsgi = false;
     environmentFile = config.sops.secrets."searxng/env".path;
-    settings.server = {
-      bind_address = "127.0.0.1";
-      port = 8888;
+    settings = {
+      server = {
+        bind_address = "127.0.0.1";
+        port = 8888;
+        image_proxy = true;
+      };
+      search.autocomplete = "duckduckgo";
     };
   };
 
