@@ -34,9 +34,26 @@
 
           consoleLogLevel = 0;
 
+          initrd.kernelModules = [ "i915" ];
+
+          kernelParams = [
+            "quiet"
+            "splash"
+            "loglevel=3"
+            "rd.systemd.show_status=auto"
+            "rd.udev.log_level=3"
+            "udev.log_priority=3"
+            "vt.global_cursor_default=0"
+          ];
+
           plymouth = {
             enable = true;
-            theme = "bgrt";
+            theme = "unrap";
+            themePackages = [
+              (pkgs.adi1090x-plymouth-themes.override {
+                selected_themes = [ "unrap" ];
+              })
+            ];
           };
 
           tmp.useTmpfs = true;
@@ -46,7 +63,6 @@
             "vm.page-cluster" = 0;
           };
         };
-
         powerManagement.cpuFreqGovernor = "performance";
 
         services = {
